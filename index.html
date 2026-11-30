@@ -334,7 +334,9 @@ async function loadPSA(psa, obs, base){
     getCSV(`download-nfdr?stationIds=${ids}&startDate=${z(fcStart)}&endDate=${z(new Date(last+H1))}&dataset=forecast&dataFormat=csv&fuelModels=Y&dateTimeFormat=UTC`)]);
   const WXo = WXo0 || [], NFo = NFo0 || [];
   const hasObs = (rows, k) => rows.some(r => r[k] != null && Date.parse(r.DateTime || r.observationTime) === obs);
-  const lastObsT = Math.max(0, ...WXo.filter(r=>r["Temperature(F)"]!=null).map(r=>Date.parse(r.DateTime)));
+  // last hour when at least half the PSA's stations reported (a few stray reports don't count)
+  const perHour = {}; for (const r of WXo) if (r["Temperature(F)"]!=null){ const h=Date.parse(r.DateTime); perHour[h]=(perHour[h]||0)+1; }
+  const lastObsT = Math.max(0, ...Object.keys(perHour).filter(h=>perHour[h] >= CFG.ST[psa].length/2).map(Number));
   // Backfill: without the 1300 observation, pull forecast hours for the observed day too
   if ((!hasObs(WXo,"Temperature(F)") || !hasObs(NFo,"energyReleaseComponent")) && fcStart > obs - 24*H1){
     const [bw, bn] = await Promise.all([
@@ -410,7 +412,7 @@ async function loadAll(){
     if (gaps.length){
       const when = ts => ts ? new Date(ts).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}) : "the last 2 days";
       const groups = {}; gaps.forEach(p=>{ const k=when(OBS_GAP[p]); (groups[k] ??= []).push(p); });
-      msgs.push("FEMS has no recent RAWS observations for " + Object.entries(groups).map(([k,ps])=>`${ps.join(", ")} (last ${k})`).join("; ")
+      msgs.push("FEMS is missing recent RAWS observations for most stations in " + Object.entries(groups).map(([k,ps])=>`${ps.join(", ")} (last ${k})`).join("; ")
         + ". Those PSAs use FEMS forecast values in place of the missing observations, labeled as forecast. This is a FEMS data gap, not a dashboard error.");
     }
     if (msgs.length){ $("statusCard").style.display=""; $("status").className = failed.length ? "status err" : "status warn"; $("status").textContent = msgs.join(" "); }
