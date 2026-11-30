@@ -63,6 +63,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 svg text{fill:var(--text-secondary);font-size:11px}
 .status{padding:10px 14px;border-radius:8px;background:var(--grid);color:var(--text-primary);font-size:13px}
 .err{background:#fde8e8;color:#8a1c1c}
+.warn{background:#fff4d6;color:#6b4e00}
 select{font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 footer{grid-column:span 12;color:var(--muted);font-size:12px;padding:4px 2px}
@@ -318,15 +319,30 @@ const dstr = ms => new Date(ms).toISOString().slice(0,10);
    rain over the 24 h ending at 1300. Hourly observations are used wherever they exist;
    FEMS hourly forecasts fill the hours after the latest observation. */
 const VAR_KEYS = ["Temp","MaxT","RH","MxRH","Rain","Wind","GSpd","VPDM","VPDA","FFWI","SC","ERC","BI","IC","F100","F1000"];
+const OBS_GAP = {};   // PSA -> time of its last RAWS observation in FEMS, when it is stale
 async function loadPSA(psa, obs, base){
   const ids = CFG.ST[psa].join(","), H1 = 3600e3, now = Date.now(), last = obs + 6*864e5;
   const hr = ms => Math.floor(ms/H1)*H1;   // FEMS hours are on the hour
   const obsEnd = new Date(hr(Math.min(now, last + 11*H1))), fcStart = new Date(hr(Math.max(obs - 24*H1, now - 2*H1)));
-  const [WXo,NFo,WXf,NFf] = await Promise.all([
-    getCSV(`download-weather?stationIds=${ids}&startDate=${z(new Date(obs-24*H1))}&endDate=${z(obsEnd)}&dataset=observation&dataFormat=csv&dataIncrement=hourly`),
-    getCSV(`download-nfdr?stationIds=${ids}&startDate=${z(new Date(obs-H1))}&endDate=${z(new Date(hr(Math.min(now, last+H1))))}&dataset=observation&dataFormat=csv&fuelModels=Y&dateTimeFormat=UTC`),
+  // Observations can be missing at FEMS (station or ingest outages): FEMS answers "Download Failed"
+  // when a request has no data at all. Treat that as no observations and fall back to forecasts.
+  const opt = p => getCSV(p).catch(() => null);
+  const [WXo0,NFo0,WXf,NFf] = await Promise.all([
+    opt(`download-weather?stationIds=${ids}&startDate=${z(new Date(obs-24*H1))}&endDate=${z(obsEnd)}&dataset=observation&dataFormat=csv&dataIncrement=hourly`),
+    opt(`download-nfdr?stationIds=${ids}&startDate=${z(new Date(obs-H1))}&endDate=${z(new Date(hr(Math.min(now, last+H1))))}&dataset=observation&dataFormat=csv&fuelModels=Y&dateTimeFormat=UTC`),
     getCSV(`download-weather?stationIds=${ids}&startDate=${z(fcStart)}&endDate=${z(new Date(last+11*H1))}&dataset=forecast&dataFormat=csv&dataIncrement=hourly`),
     getCSV(`download-nfdr?stationIds=${ids}&startDate=${z(fcStart)}&endDate=${z(new Date(last+H1))}&dataset=forecast&dataFormat=csv&fuelModels=Y&dateTimeFormat=UTC`)]);
+  const WXo = WXo0 || [], NFo = NFo0 || [];
+  const hasObs = (rows, k) => rows.some(r => r[k] != null && Date.parse(r.DateTime || r.observationTime) === obs);
+  const lastObsT = Math.max(0, ...WXo.filter(r=>r["Temperature(F)"]!=null).map(r=>Date.parse(r.DateTime)));
+  // Backfill: without the 1300 observation, pull forecast hours for the observed day too
+  if ((!hasObs(WXo,"Temperature(F)") || !hasObs(NFo,"energyReleaseComponent")) && fcStart > obs - 24*H1){
+    const [bw, bn] = await Promise.all([
+      opt(`download-weather?stationIds=${ids}&startDate=${z(new Date(obs-24*H1))}&endDate=${z(fcStart)}&dataset=forecast&dataFormat=csv&dataIncrement=hourly`),
+      opt(`download-nfdr?stationIds=${ids}&startDate=${z(new Date(obs-H1))}&endDate=${z(fcStart)}&dataset=forecast&dataFormat=csv&fuelModels=Y&dateTimeFormat=UTC`)]);
+    if (bw) WXf.push(...bw); if (bn) NFf.push(...bn);
+  }
+  OBS_GAP[psa] = now - lastObsT > 18*H1 ? (lastObsT || null) : undefined;   // healthy FEMS lag is a few hours
   const t = s => Date.parse(s);
   // per-station hourly series: observation where it has data, otherwise forecast
   const wx = {}, nf = {};
@@ -388,7 +404,16 @@ async function loadAll(){
     const failed = PSAS.filter((p,i)=>res[i].status!=="fulfilled");
     const obsLocal = new Date(o).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"});
     $("sub").textContent = `Observed ${obsLocal} (1300 PST) · forecasts through ${dstr(Date.parse(base)+6*864e5)} · loaded ${new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}`;
-    if (failed.length){ $("statusCard").style.display=""; $("status").className="status err"; $("status").textContent=`Could not load FEMS data for ${failed.join(", ")}. Try Refresh.`; }
+    const gaps = PSAS.filter(p=>!failed.includes(p) && p in OBS_GAP && OBS_GAP[p]!==undefined);
+    const msgs = [];
+    if (failed.length) msgs.push(`Could not load FEMS data for ${failed.join(", ")}. Try Refresh.`);
+    if (gaps.length){
+      const when = ts => ts ? new Date(ts).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}) : "the last 2 days";
+      const groups = {}; gaps.forEach(p=>{ const k=when(OBS_GAP[p]); (groups[k] ??= []).push(p); });
+      msgs.push("FEMS has no recent RAWS observations for " + Object.entries(groups).map(([k,ps])=>`${ps.join(", ")} (last ${k})`).join("; ")
+        + ". Those PSAs use FEMS forecast values in place of the missing observations, labeled as forecast. This is a FEMS data gap, not a dashboard error.");
+    }
+    if (msgs.length){ $("statusCard").style.display=""; $("status").className = failed.length ? "status err" : "status warn"; $("status").textContent = msgs.join(" "); }
   }catch(e){
     $("statusCard").style.display=""; $("status").className="status err"; $("status").textContent="Could not reach FEMS: "+e.message;
   }
