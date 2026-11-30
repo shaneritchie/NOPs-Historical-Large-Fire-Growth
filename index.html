@@ -176,6 +176,12 @@ th.sort:hover{color:var(--text-primary)}
     <div style="overflow-x:auto"><table id="windOutlook"></table></div>
   </section>
 
+  <section class="card span-12" id="stationCard">
+    <h2 id="stationTitle">RAWS station status</h2>
+    <p class="note" id="stationNote"></p>
+    <div style="overflow-x:auto"><table id="stations"></table></div>
+  </section>
+
 </main>
 <main class="tab hidden" id="tab-growth">
   <section class="span-12"><div class="kpis" id="gKpis"></div>
@@ -320,6 +326,7 @@ const dstr = ms => new Date(ms).toISOString().slice(0,10);
    FEMS hourly forecasts fill the hours after the latest observation. */
 const VAR_KEYS = ["Temp","MaxT","RH","MxRH","Rain","Wind","GSpd","VPDM","VPDA","FFWI","SC","ERC","BI","IC","F100","F1000"];
 const OBS_GAP = {};   // PSA -> time of its last RAWS observation in FEMS, when it is stale
+const STN = {}, STN_FROM = {};   // PSA -> per-station status from the last load
 async function loadPSA(psa, obs, base){
   const ids = CFG.ST[psa].join(","), H1 = 3600e3, now = Date.now(), last = obs + 6*864e5;
   const hr = ms => Math.floor(ms/H1)*H1;   // FEMS hours are on the hour
@@ -352,6 +359,18 @@ async function loadPSA(psa, obs, base){
   for (const r of WXo) if (r["Temperature(F)"]!=null || r["RelativeHumidity(%)"]!=null) (wx[r.StationId] ??= new Map()).set(t(r.DateTime), {...r, fc:false});
   for (const r of NFf) (nf[r.stationId] ??= new Map()).set(t(r.observationTime), {...r, fc:true});
   for (const r of NFo) if (r.energyReleaseComponent!=null) (nf[r.stationId] ??= new Map()).set(t(r.observationTime), {...r, fc:false});
+  // ---- per-station status: last reports, elements missing from the last report, snow flag ----
+  const ELEMS = [["Temperature(F)","temp"],["RelativeHumidity(%)","RH"],["Precipitation(in)","precip"],["WindSpeed(mph)","wind"],["GustSpeed(mph)","gust"],["SolarRadiation(W/m2)","solar"]];
+  STN[psa] = CFG.ST[psa].map(Number).map(id=>{
+    const name = (WXf.find(r=>r.StationId===id) || WXo.find(r=>r.StationId===id) || {}).StationName || String(id);
+    const wo = WXo.filter(r=>r.StationId===id && ELEMS.some(([k])=>r[k]!=null)).sort((a,b)=>t(a.DateTime)-t(b.DateTime));
+    const no = NFo.filter(r=>r.stationId===id && r.energyReleaseComponent!=null).sort((a,b)=>t(a.observationTime)-t(b.observationTime));
+    const lw = wo[wo.length-1], ln = no[no.length-1];
+    const snowFc = [...new Set(WXf.filter(r=>r.StationId===id && r.SnowFlag===1 && t(r.DateTime)>now).map(r=>dstr(t(r.DateTime)-8*H1)))];
+    return {id, name, lastWx: lw?t(lw.DateTime):null, lastNF: ln?t(ln.observationTime):null,
+      missing: lw ? ELEMS.filter(([k])=>lw[k]==null).map(([,n])=>n) : [], snowObs: lw ? lw.SnowFlag===1 : null, snowFc};
+  });
+  STN_FROM[psa] = obs - 24*H1;
   const rows = [];
   for (let k=0; k<=6; k++){
     const t21 = obs + k*864e5, per = []; let obsAt1300 = 0, fcHours = 0;
@@ -413,7 +432,7 @@ async function loadAll(){
       const when = ts => ts ? new Date(ts).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}) : "the last 2 days";
       const groups = {}; gaps.forEach(p=>{ const k=when(OBS_GAP[p]); (groups[k] ??= []).push(p); });
       msgs.push("FEMS is missing recent RAWS observations for most stations in " + Object.entries(groups).map(([k,ps])=>`${ps.join(", ")} (last ${k})`).join("; ")
-        + ". Those PSAs use FEMS forecast values in place of the missing observations, labeled as forecast. This is a FEMS data gap, not a dashboard error.");
+        + ". Those PSAs use FEMS forecast values in place of the missing observations, labeled as forecast. This is a FEMS data gap, not a dashboard error. See RAWS station status at the bottom of this tab for each station.");
     }
     if (msgs.length){ $("statusCard").style.display=""; $("status").className = failed.length ? "status err" : "status warn"; $("status").textContent = msgs.join(" "); }
   }catch(e){
@@ -470,7 +489,35 @@ function rateText(psa, r){
   if(!L || L.days<MIN_N || L.rate==null) return `Too few past ${psa} fire-days at ${r.Concern} (${L?L.days:0}) to give a reliable rate.`;
   return `When a large fire was already burning in ${psa} at ${r.Concern}, ${Math.round(L.rate)}% of those fire-days were large growth days, against ${Math.round(H.base)}% on all ${psa} fire-days (${L.days.toLocaleString()} days, 2012–2026).`;
 }
-function render(){ renderDays(); renderMap(); renderOutlook(); renderWindOutlook(); renderDetail(); renderDist(); renderHist(); }
+function render(){ renderDays(); renderMap(); renderOutlook(); renderWindOutlook(); renderDetail(); renderDist(); renderHist(); renderStations(); }
+const STALE_H = 12;   // a station counts as not reporting when its last report is older than this
+function stnIssues(s, now){
+  const out = [];
+  if (s.lastWx==null || now - s.lastWx > STALE_H*3600e3) out.push("wx");
+  else if (s.lastNF==null || s.lastNF < s.lastWx - STALE_H*3600e3) out.push("nfdr");
+  if (s.missing.length && !out.includes("wx")) out.push("elem");
+  if (s.snowObs || s.snowFc.length) out.push("snow");
+  return out;
+}
+function renderStations(){
+  const S = STN[sel.psa], now = Date.now();
+  const when = ts => ts==null ? null : new Date(ts).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+  const summary = PSAS.filter(p=>STN[p]).map(p=>{ const n=STN[p].length, bad=STN[p].filter(s=>stnIssues(s,now).includes("wx")).length, sn=STN[p].filter(s=>s.snowObs||s.snowFc.length).length;
+    return `${p}: ${n-bad} of ${n} reporting${sn?`, ${sn} snow flag`:""}`; }).join(" · ");
+  $("stationTitle").textContent = `RAWS station status · ${sel.psa}`;
+  if (!S){ $("stations").innerHTML=""; $("stationNote").textContent = "Loads with the outlook."; return; }
+  $("stationNote").innerHTML = `Weather and fire danger (NFDR) reports FEMS has for each of the PSA's RAWS, from ${when(STN_FROM[sel.psa])} to now. `+
+    `A station that hasn't reported in ${STALE_H} hours is left out of the PSA average; where most stations are out, forecast values stand in. `+
+    `Snow flag = NFDRS treats the station's fuels as snow-covered, which pulls its fire danger indices (ERC, BI, IC, SC) to or near zero and lowers the PSA average. Click a PSA on the map to switch.<br><span class="muted">${summary}</span>`;
+  const rows = S.map(s=>({s, iss: stnIssues(s,now)})).sort((a,b)=>b.iss.length-a.iss.length || a.s.name.localeCompare(b.s.name));
+  $("stations").innerHTML = "<thead><tr><th>Station</th><th>Status</th><th>Last weather report</th><th>Last fire danger (NFDR)</th><th>Missing from last report</th><th>Snow flag</th></tr></thead><tbody>"+
+    rows.map(({s,iss})=>{
+      const st = iss.includes("wx") ? `<b>Not reporting</b>` : iss.includes("nfdr") ? `<b>No fire danger</b>` : iss.includes("elem") ? "Reporting, incomplete" : "Reporting";
+      const snow = [s.snowObs?"<b>On</b> (last report)":null, s.snowFc.length?`Forecast ${s.snowFc.map(d=>d.slice(5)).join(", ")}`:null].filter(Boolean).join("; ") || (s.snowObs===null?"–":"Off");
+      return `<tr><td>${s.name} <span class="muted">${s.id}</span></td><td>${st}</td><td>${when(s.lastWx) || `none since ${when(STN_FROM[sel.psa])}`}</td>`+
+        `<td>${when(s.lastNF) || "none in window"}</td><td>${iss.includes("wx") ? "–" : (s.missing.join(", ") || "nothing")}</td><td>${snow}</td></tr>`;
+    }).join("")+"</tbody>";
+}
 
 function renderDays(){
   const days=DAYS;
