@@ -306,7 +306,7 @@ function ffwi(T,H,U){if([T,H,U].some(x=>x==null))return null;const m=H<10?0.0322
 const FEMS_MAX = 3; let femsActive = 0; const femsQueue = [];
 function femsSlot(){ return new Promise(ok=>{ const go=()=>{ femsActive++; ok(); }; femsActive<FEMS_MAX ? go() : femsQueue.push(go); }); }
 function femsDone(){ femsActive--; const next=femsQueue.shift(); if(next) next(); }
-async function getCSV(path){
+async function getCSV(path, tries=4){
   for (let attempt=1; ; attempt++){
     await femsSlot();
     let r, text;
@@ -314,7 +314,7 @@ async function getCSV(path){
     catch(e){ r = {ok:false, status:"network"}; }
     finally { femsDone(); }
     if (r.ok) return parseCSV(text);
-    if (attempt >= 4) throw new Error(`FEMS ${r.status}`);
+    if (attempt >= tries) throw new Error(`FEMS ${r.status}`);
     await new Promise(res=>setTimeout(res, 1500*attempt));
   }
 }
@@ -333,7 +333,7 @@ async function loadPSA(psa, obs, base){
   const obsEnd = new Date(hr(Math.min(now, last + 11*H1))), fcStart = new Date(hr(Math.max(obs - 24*H1, now - 2*H1)));
   // Observations can be missing at FEMS (station or ingest outages): FEMS answers "Download Failed"
   // when a request has no data at all. Treat that as no observations and fall back to forecasts.
-  const opt = p => getCSV(p).catch(() => null);
+  const opt = p => getCSV(p, 2).catch(() => null);   // optional: fewer retries, no data is a normal answer
   const [WXo0,NFo0,WXf,NFf] = await Promise.all([
     opt(`download-weather?stationIds=${ids}&startDate=${z(new Date(obs-24*H1))}&endDate=${z(obsEnd)}&dataset=observation&dataFormat=csv&dataIncrement=hourly`),
     opt(`download-nfdr?stationIds=${ids}&startDate=${z(new Date(obs-H1))}&endDate=${z(new Date(hr(Math.min(now, last+H1))))}&dataset=observation&dataFormat=csv&fuelModels=Y&dateTimeFormat=UTC`),
@@ -490,6 +490,12 @@ function rateText(psa, r){
   return `When a large fire was already burning in ${psa} at ${r.Concern}, ${Math.round(L.rate)}% of those fire-days were large growth days, against ${Math.round(H.base)}% on all ${psa} fire-days (${L.days.toLocaleString()} days, 2012–2026).`;
 }
 function render(){ renderDays(); renderMap(); renderOutlook(); renderWindOutlook(); renderDetail(); renderDist(); renderHist(); renderStations(); }
+const md = d => `${+d.slice(5,7)}/${+d.slice(8,10)}`;
+function dateRanges(ds){   // ["2026-11-30","2026-12-01","2026-12-03"] -> "11/30–12/1, 12/3"
+  const s=[...ds].sort(), out=[]; let a=s[0], b=s[0];
+  for (const d of s.slice(1)){ if (Date.parse(d)-Date.parse(b)===864e5) b=d; else { out.push(a===b?md(a):`${md(a)}–${md(b)}`); a=b=d; } }
+  if (a) out.push(a===b?md(a):`${md(a)}–${md(b)}`); return out.join(", ");
+}
 const STALE_H = 12;   // a station counts as not reporting when its last report is older than this
 function stnIssues(s, now){
   const out = [];
@@ -502,8 +508,8 @@ function stnIssues(s, now){
 function renderStations(){
   const S = STN[sel.psa], now = Date.now();
   const when = ts => ts==null ? null : new Date(ts).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
-  const summary = PSAS.filter(p=>STN[p]).map(p=>{ const n=STN[p].length, bad=STN[p].filter(s=>stnIssues(s,now).includes("wx")).length, sn=STN[p].filter(s=>s.snowObs||s.snowFc.length).length;
-    return `${p}: ${n-bad} of ${n} reporting${sn?`, ${sn} snow flag`:""}`; }).join(" · ");
+  const summary = PSAS.filter(p=>STN[p]).map(p=>{ const n=STN[p].length, bad=STN[p].filter(s=>stnIssues(s,now).includes("wx")).length, sn=STN[p].filter(s=>s.snowObs).length, sf=STN[p].filter(s=>s.snowFc.length).length;
+    return `${p}: ${n-bad} of ${n} reporting${sn?`, ${sn} snow-flagged at last report`:""}${sf?`, ${sf} snow-flagged in forecast`:""}`; }).join(" · ");
   $("stationTitle").textContent = `RAWS station status · ${sel.psa}`;
   if (!S){ $("stations").innerHTML=""; $("stationNote").textContent = "Loads with the outlook."; return; }
   $("stationNote").innerHTML = `Weather and fire danger (NFDR) reports FEMS has for each of the PSA's RAWS, from ${when(STN_FROM[sel.psa])} to now. `+
@@ -513,7 +519,7 @@ function renderStations(){
   $("stations").innerHTML = "<thead><tr><th>Station</th><th>Status</th><th>Last weather report</th><th>Last fire danger (NFDR)</th><th>Missing from last report</th><th>Snow flag</th></tr></thead><tbody>"+
     rows.map(({s,iss})=>{
       const st = iss.includes("wx") ? `<b>Not reporting</b>` : iss.includes("nfdr") ? `<b>No fire danger</b>` : iss.includes("elem") ? "Reporting, incomplete" : "Reporting";
-      const snow = [s.snowObs?"<b>On</b> (last report)":null, s.snowFc.length?`Forecast ${s.snowFc.map(d=>d.slice(5)).join(", ")}`:null].filter(Boolean).join("; ") || (s.snowObs===null?"–":"Off");
+      const snow = [s.snowObs?"<b>On</b> (last report)":null, s.snowFc.length?`Forecast ${dateRanges(s.snowFc)}`:null].filter(Boolean).join("; ") || (s.snowObs===null?"–":"Off");
       return `<tr><td>${s.name} <span class="muted">${s.id}</span></td><td>${st}</td><td>${when(s.lastWx) || `none since ${when(STN_FROM[sel.psa])}`}</td>`+
         `<td>${when(s.lastNF) || "none in window"}</td><td>${iss.includes("wx") ? "–" : (s.missing.join(", ") || "nothing")}</td><td>${snow}</td></tr>`;
     }).join("")+"</tbody>";
