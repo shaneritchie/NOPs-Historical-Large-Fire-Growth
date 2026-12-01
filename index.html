@@ -33,6 +33,10 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:16px
 header h1{font-size:18px;margin:0;font-weight:600}
 header .sub{color:var(--text-secondary);font-size:13px}
 header .spacer{flex:1}
+header .logos{display:flex;align-items:center;gap:10px}
+header .logos img{height:56px;width:auto;display:block}
+header .logos .ps{border-radius:6px}
+@media (max-width:600px){header .logos img{height:40px}}
 button{font:inherit;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);border-radius:6px;padding:6px 12px;cursor:pointer}
 button:hover{background:var(--grid)}
 button[aria-pressed="true"]{background:var(--text-primary);color:var(--surface-1);border-color:var(--text-primary)}
@@ -94,6 +98,7 @@ th.sort:hover{color:var(--text-primary)}
 </head>
 <body>
 <header>
+  <div class="logos"><img src="img/oncc_logo.png" alt="Northern California Coordination Center (North Ops) logo" height="56"><img src="img/predictive_services_logo.png" alt="Predictive Services logo" height="56" class="ps"></div>
   <div>
     <h1>NOPs PSA Fire Weather &amp; Large Fire Growth Outlook</h1>
     <div class="sub" id="sub">Loading RAWS observations and forecasts from FEMS…</div>
