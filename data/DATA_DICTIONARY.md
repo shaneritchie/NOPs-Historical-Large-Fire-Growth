@@ -1,7 +1,7 @@
 # NOPs Large Fire Growth Days, 2012–2026 — SIG Weather, Lightning and Event Flags
 
 **File:** `NOPs_Large_Fire_Growth_Days_2012_2026_SIG_Weather.csv`
-**Last updated:** November 23, 2026
+**Last updated:** December 2, 2026
 **Rows:** 4,623 fire-days (one row per fire, per day, per PSA)
 **Columns:** 48
 **Companion files:** `NOPs_2012_2020_FireFamilyPlus_SIG_Values_Archive.csv` (original FireFamily+ values), `nops_psa_conditions_notebook.py` (ArcGIS Online update script)
