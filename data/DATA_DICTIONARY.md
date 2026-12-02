@@ -135,6 +135,8 @@ Categories follow the WIMS SIG Daily Listing. Each value is the average across t
     - **Why:** the supplied flag matched the chart on nearly every 2012–2019 row, but missed many runs from 2020 on (2021: 34 flagged, 143 by the chart). Missed examples include Doe (August Complex) 135,193 ac on 9/9/2020, Sugar 39,238 ac on 7/9/2021, Caldor 18,372 ac on 8/17/2021 and Dixie 58,874 ac on 8/5/2021. 37 small 2012–2017 days had been flagged below their PSA minimum and are no longer flagged. One perimeter artifact is never flagged: Haypress (River Complex) on 9/19/2021 shows 193,414 ac in a day at max RH 98% and ERC 29, doubling its to-date acres when other River Complex fires were merged into its perimeter.
     - **Effect:** 1,227 large growth days became 1,455 (265 added, 37 removed); they now hold 69% of all growth acres, up from 41%. NC04 gained 95, NC07 73 and NC06 24. Thresholds moved by about 1 point at most. The score separates days better: Low 22% vs Very High 47%, up from 20% vs 36%. The original flag is kept in `LargeGrowthDayFlag_Original`.
 
+12. **2022 is missing.** The supplied perimeter exports have only 9 rows dated 2022 (none survived cleaning), so 2022 fires such as McKinney and Mosquito are not in the history. Adding a 2022 VIIRS perimeter export would fill the gap; rerun clean_dataset, flag_large_growth, compute_thresholds and build_dashboard afterward.
+
 ## Large growth day analysis and dashboard thresholds
 
 The comparison is large growth days against other days when the same large fires were burning. Because every row is already a fire-day, the gaps are smaller than they would be against all summer days.

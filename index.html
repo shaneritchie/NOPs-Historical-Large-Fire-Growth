@@ -148,7 +148,7 @@ th.sort:hover{color:var(--text-primary)}
 
   <section class="card span-7">
     <h2>7-day outlook</h2>
-    <p class="note">The latest 1300 LST observation, then FEMS hourly forecasts read at 1300 and over each day the same way, so every column is scored alike. Cell shows concern level and score (0–8). ♨ = hot-dry-windy (HDW) event: dry air and wind together, the HDW index at or above the PSA's 90th percentile of fire-days. ▲ = large wind event, gust only (peak gust at or above the PSA's 90th percentile). See Definitions. ⊘ = fuels not receptive (ERC or 100-hr fuel moisture wetter than 95% of the PSA's large growth days), so the level is capped at Low whatever the score.</p>
+    <p class="note">Each cell = concern level and score (0–8 thresholds met). First column: the latest 1300 LST observation; the rest: FEMS hourly forecasts read at 1300 the same way. ♨ = hot-dry-windy event (dry air and wind together). ▲ = wind event (gust only). ⊘ = fuels not receptive, level capped at Low. Terms are explained on the Definitions tab.</p>
     <div style="overflow-x:auto"><table class="outlook" id="outlook"></table></div>
   </section>
 
@@ -223,11 +223,6 @@ th.sort:hover{color:var(--text-primary)}
 </main>
 
 <main class="tab hidden" id="tab-wind">
-  <section class="card span-12">
-    <h2>Wind outlook (live)</h2>
-    <p class="note">PSA-average daily peak gust (mph) and direction from FEMS, today's observation and 6 forecast days. Shaded ▲ cells reach the PSA's large wind event (gust) threshold; ♨ marks a hot-dry-windy event (dry air and wind together). Not affected by the filters.</p>
-    <div style="overflow-x:auto"><table id="windOutlook2"></table></div>
-  </section>
   <section class="span-12"><div class="kpis" id="wKpis"></div></section>
   <section class="card span-7">
     <h2 id="wRateTitle">Large growth rate on wind event days vs other days</h2>
@@ -237,7 +232,7 @@ th.sort:hover{color:var(--text-primary)}
   </section>
   <section class="card span-5">
     <h2 id="wRoseTitle">Gust direction on wind event days</h2>
-    <p class="note">Offshore (north–east) events stand out from the usual southwest flow.</p>
+    <p class="note">Direction the day's strongest gusts came from (PSA average). Offshore = north through east.</p>
     <div class="roses"><figure id="wRoseE"></figure><figure id="wRoseL"></figure></div>
     <h2 style="margin-top:14px" id="wMonthTitle">Wind event days by month</h2>
     <div id="wMonths"></div>
@@ -259,7 +254,7 @@ th.sort:hover{color:var(--text-primary)}
   </section>
   <section class="card span-6">
     <h2>Large growth days after lightning, by year</h2>
-    <p class="note">Large growth days with any strikes within 20 miles in the prior 7 days, compared with those without.</p>
+    <p class="note">Large growth days with any strikes within 20 miles in the prior 7 days, compared with those without. 2022 is missing from the source perimeter data.</p>
     <div id="lYears"></div>
     <div class="legend"><span><i class="sw" style="background:var(--series-2)"></i>Lightning in prior 7 days</span><span><i class="sw" style="background:var(--series-1)"></i>No lightning in prior 7 days</span></div>
   </section>
@@ -287,7 +282,7 @@ th.sort:hover{color:var(--text-primary)}
 
     <h3>Fires and growth</h3>
     <dl>
-      <dt>Fire-day</dt><dd>One large fire on one day, from VIIRS daily fire perimeters, North Ops PSAs NC01–NC08, 2012–2026. Every row in the history is a day when a large fire was already burning, so comparisons are against other days with fire on the ground, not against all summer days.</dd>
+      <dt>Fire-day</dt><dd>One large fire on one day, from VIIRS daily fire perimeters, North Ops PSAs NC01–NC08, 2012–2026. Every row in the history is a day when a large fire was already burning, so comparisons are against other days with fire on the ground, not against all summer days. <b>2022 is missing</b>: the source perimeter data has almost no 2022 fires (9 rows, all removed in cleaning), so McKinney, Mosquito and other 2022 fires are not in the history.</dd>
       <dt>Large growth day</dt><dd>From the ONCC large fire growth threshold chart: the fire grew at least <b>25% of its size the day before</b>. Each PSA has a minimum (NC01 50, NC02 75, NC03A 50, NC03B 150, NC04 75, NC05 150, NC06 150 then 100, NC07 50, NC08 400 acres), and the cutoff is <b>capped at 10,000 acres</b> for big fires. On a fire's first day the PSA minimum applies.</dd>
       <dt>Large growth rate</dt><dd>The share of fire-days that were large growth days, for example "38% of fire-days at Very High were large growth days."</dd>
       <dt>PSA-day</dt><dd>One PSA on one date. Several fires burning in the same PSA on the same date count as one PSA-day.</dd>
@@ -501,8 +496,9 @@ async function loadAll(){
     const res = await Promise.allSettled(PSAS.map(p=>loadPSA(p,o,base).then(rows=>{ROWS=ROWS.concat(rows);return rows;}).finally(()=>{done++;prog();render();})));
     const failed = PSAS.filter((p,i)=>res[i].status!=="fulfilled");
     const obsLocal = new Date(o).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"});
-    $("sub").textContent = `Observed ${obsLocal} (1300 PST) · forecasts through ${dstr(Date.parse(base)+6*864e5)} · loaded ${new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}`;
+    $("sub").textContent = `${ROWS.some(r=>r.Day===0&&r.Type==="Observed")?"Observed":"Latest 1300 (no observations)"} ${obsLocal} (1300 PST) · forecasts through ${dstr(Date.parse(base)+6*864e5)} · loaded ${new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}`;
     const gaps = PSAS.filter(p=>!failed.includes(p) && p in OBS_GAP && OBS_GAP[p]!==undefined);
+    const noObs = PSAS.filter(p=>!failed.includes(p) && !gaps.includes(p) && ROWS.some(r=>r.PSA===p && r.Day===0 && r.Type==="Forecast"));
     const msgs = [];
     if (failed.length) msgs.push(`Could not load FEMS data for ${failed.join(", ")}. Try Refresh.`);
     if (gaps.length){
@@ -511,6 +507,7 @@ async function loadAll(){
       msgs.push("FEMS is missing recent RAWS observations for most stations in " + Object.entries(groups).map(([k,ps])=>`${ps.join(", ")} (last ${k})`).join("; ")
         + ". Those PSAs use FEMS forecast values in place of the missing observations, labeled as forecast. This is a FEMS data gap, not a dashboard error. See RAWS station status at the bottom of this tab for each station.");
     }
+    if (noObs.length) msgs.push(`FEMS has no 1300 observations for ${new Date(o).toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})} in ${noObs.length===PSAS.length?"any PSA":noObs.join(", ")}, so that column uses FEMS forecast values instead and is labeled "No obs". This is a gap in FEMS data, not a dashboard error.`);
     if (msgs.length){ $("statusCard").style.display=""; $("status").className = failed.length ? "status err" : "status warn"; $("status").textContent = msgs.join(" "); }
   }catch(e){
     $("statusCard").style.display=""; $("status").className="status err"; $("status").textContent="Could not reach FEMS: "+e.message;
@@ -525,7 +522,7 @@ function showTip(e, html){ tip.innerHTML=html; tip.style.display="block"; const 
 function hideTip(){ tip.style.display="none"; }
 const row = (p,d) => ROWS.find(r=>r.PSA===p && r.Day===d);
 const lvlLabel = c => c ? `<span class="lvl"><i class="sw" style="background:var(--${LVL[c]})"></i>${c}</span>` : `<span class="muted">No data</span>`;
-const dayName = d => { const r = ROWS.find(x=>x.Day===d); if(!r) return d===0?"Today":"+"+d; const dt=new Date(r.Date+"T12:00:00"); return (d===0?"Obs ":"")+dt.toLocaleDateString([], {weekday:"short", month:"numeric", day:"numeric"}); };
+const dayName = d => { const r = ROWS.find(x=>x.Day===d); if(!r) return d===0?"Today":"+"+d; const dt=new Date(r.Date+"T12:00:00"); return (d===0?(ROWS.filter(x=>x.Day===0).every(x=>x.Type==="Forecast")?"No obs ":"Obs "):"")+dt.toLocaleDateString([], {weekday:"short", month:"numeric", day:"numeric"}); };
 
 const MET_NAMES = {ERC:"energy release component (ERC)", BI:"burning index (BI)", IC:"ignition component (IC)",
   FFWI:"Fosberg fire weather index (FFWI)", GSpd:"peak gust", VPDA:"average vapor pressure deficit (VPD)", MxRH:"max RH", F100:"100-hr fuel moisture"};
@@ -598,7 +595,7 @@ function renderStations(){
       const st = iss.includes("wx") ? `<b>Not reporting</b>` : iss.includes("nfdr") ? `<b>No fire danger</b>` : iss.includes("elem") ? "Reporting, incomplete" : "Reporting";
       const snow = [s.snowObs?"<b>On</b> (last report)":null, s.snowFc.length?`Forecast ${dateRanges(s.snowFc)}`:null].filter(Boolean).join("; ") || (s.snowObs===null?"–":"Off");
       return `<tr><td>${s.name} <span class="muted">${s.id}</span></td><td>${st}</td><td>${when(s.lastWx) || `none since ${when(STN_FROM[sel.psa])}`}</td>`+
-        `<td>${when(s.lastNF) || "none in window"}</td><td>${iss.includes("wx") ? "–" : (s.missing.join(", ") || "nothing")}</td><td>${snow}</td></tr>`;
+        `<td>${when(s.lastNF) || "none in window"}</td><td>${iss.includes("wx") ? "–" : (s.missing.join(", ") || "None")}</td><td>${snow}</td></tr>`;
     }).join("")+"</tbody>";
 }
 
@@ -684,7 +681,7 @@ function renderDetail(){
   h+=`<tr><td>Large wind event (gust only)</td><td class="num">${fmt(r.GSpd)}</td><td class="num">≥ ${fmt(th._wind_event[1])}</td><td>${r.GSpd==null?'<span class="muted">–</span>':r.WindEvent?'<span class="ok">✓ Yes</span>':'<span class="muted">No</span>'}</td></tr>`;
   h+=`<tr><td colspan="4" style="padding-top:12px;color:var(--text-secondary);font-size:12px">Other conditions</td></tr>`;
   for (const [v,lab] of OTHER){ if(r[v]==null) continue; h+=`<tr><td>${lab}</td><td class="num">${fmt(r[v],v==="Rain"?2:1)}</td><td></td><td></td></tr>`; }
-  if (r.GDir!=null) h+=`<tr><td>Peak gust direction (°)</td><td class="num">${r.GDir}</td><td></td><td></td></tr>`;
+  if (r.GDir!=null) h+=`<tr><td>Peak gust direction</td><td class="num">${compass(r.GDir)} ${Math.round(r.GDir)}°</td><td></td><td></td></tr>`;
   $("detail").innerHTML=h+"</tbody>";
 }
 
@@ -696,7 +693,7 @@ function renderDist(){
   VARS.forEach(([v,lab],i)=>{
     const a=H.vars[v].lgd, b=H.vars[v].oth, x=r?r[v]:null;
     const vals=[a[0],a[6],b[0],b[6]].concat(x!=null&&!isNaN(x)?[x]:[]);
-    let lo=Math.min(...vals), hi=Math.max(...vals); const pad=(hi-lo)*0.04||1; lo=Math.max(lo-pad, Math.min(...vals)>=0?0:-1e9); hi+=pad;
+    let lo=Math.min(...vals), hi=Math.max(...vals); const pad=(hi-lo)*0.04||1; lo=Math.max(lo-pad, Math.min(...vals)>=0?0:-1e9); hi+=pad; if((v==="MxRH"||v==="F100") && hi>100) hi=100;
     const X=t=>L+(t-lo)/(hi-lo)*(W-L-R), y=12+i*rowH;
     svg+=`<text x="0" y="${y+15}">${lab}</text><line x1="${L}" x2="${W-R}" y1="${y+rowH-4}" y2="${y+rowH-4}" stroke="var(--grid)"/>`;
     svg+=`<text x="${L}" y="${y+rowH-7}" style="font-size:9.5px">${fmt(lo)}</text><text x="${W-R}" y="${y+rowH-7}" text-anchor="end" style="font-size:9.5px">${fmt(hi)}</text>`;
@@ -899,7 +896,7 @@ function renderWind(){
   const B=cats.map(p=>{const e=by(p).filter(r=>!isEv(r));return e.length>=5?pct(e.filter(r=>r.lgd).length,e.length):null;}), nB=cats.map(p=>by(p).filter(r=>!isEv(r)).length);
   $("wRate").dataset.a=DWsel?"HDW event days":"Wind event days"; groupBars($("wRate"), cats, A, B, nA, nB, `Large growth rate on ${evName} days vs other days by PSA`);
   $("wRateNote").textContent = DWsel
-    ? `Share of fire-days that were large growth days (groups with fewer than 5 days are left blank). A hot-dry-windy event is a day when the HDW index (daily max VPD in hPa × PSA-average peak gust in m/s) reaches the PSA's 90th percentile of fire-days: ${PSAS.map(p=>`${p} ${CFG.TH[p]._dry_wind[1]}`).join(", ")}.`
+    ? `Share of fire-days that were large growth days (groups with fewer than 5 days are left blank). A hot-dry-windy event is a day when the HDW index (daily max VPD in hPa × PSA-average peak gust in m/s) reaches the PSA's 90th percentile of fire-days: ${PSAS.map(p=>`${p} ${Math.round(CFG.TH[p]._dry_wind[1])}`).join(", ")}.`
     : `Share of fire-days that were large growth days (groups with fewer than 5 days are left blank). A gust-only wind event is a day when the PSA-average peak gust reaches the PSA's 90th percentile of fire-days: ${PSAS.map(p=>`${p} ${CFG.TH[p]._wind_event[1]}`).join(", ")} mph.`;
   $("wRateTitle").textContent=`Large growth rate on ${evName} days vs other days`; $("wRoseTitle").textContent=`Gust direction on ${evName} days`; $("wMonthTitle").textContent=`${evName[0].toUpperCase()+evName.slice(1)} days by month`; $("wTableTitle").textContent=`${evName[0].toUpperCase()+evName.slice(1)} days`;
   document.querySelector("#wRate").parentElement.querySelector(".legend span:first-child").lastChild.textContent = DWsel?"HDW event days":"Wind event days";
@@ -908,7 +905,7 @@ function renderWind(){
   const mc=Array(12).fill(0); pd.forEach(d=>mc[+d.date.slice(5,7)-1]++);
   bars($("wMonths"), MONTHS.map(m=>m[0]), mc, {W:480,H:190,aria:"Wind event days by month", tip:i=>`<b>${MONTHS[i]}</b><br>${mc[i]} ${evName} PSA-days`});
   table("w",$("wTable"),$("wPager"),pd,[{k:"date",h:"Date",f:r=>r.date},{k:"psa",h:"PSA",f:r=>r.psa},{k:"GSpd",h:"Peak gust",num:1},{k:"GDir",h:"From",f:r=>`${compass(r.GDir)} ${r.GDir??""}°`},{k:"DWI",h:"HDW index",num:1},{k:"VPDM",h:"VPD max",num:1},
-    {k:"RH",h:"RH",num:1},{k:"ERC",h:"ERC",num:1},{k:"fires",h:"Fires burning",num:1},{k:"lgd",h:"Large growth",num:1},{k:"acres",h:"Biggest growth (ac)",num:1,f:r=>r.acres.toLocaleString()},{k:"top",h:"On fire",f:r=>r.top}]);
+    {k:"RH",h:"RH",num:1},{k:"ERC",h:"ERC",num:1},{k:"fires",h:"Fires burning",num:1},{k:"lgd",h:"Fires with large growth",num:1},{k:"acres",h:"Biggest growth (ac)",num:1,f:r=>r.acres.toLocaleString()},{k:"top",h:"On fire",f:r=>r.top}]);
 }
 
 function renderLightning(){
@@ -943,7 +940,7 @@ function renderWindOutlook(){
   for(const p of PSAS){ const th=CFG.TH[p]._wind_event[1];
     h+=`<tr><td><b>${p}</b></td><td class="num">${th}</td>`+days.map(d=>{const r=row(p,d); if(!r||r.GSpd==null) return `<td><span class="wcell muted">–</span></td>`;
       const ev=r.GSpd>=th; return `<td><span class="wcell${ev?" ev":""}" title="${p} ${r.Date}: peak gust ${fmt(r.GSpd)} mph from ${compass(r.GDir)}${ev?" (large wind event)":""}${r.DryWind?", hot-dry-windy event (HDW index "+fmt(r.DWI)+")":""}">${r.DryWind?"♨ ":""}${ev?"▲ ":""}${fmt(r.GSpd)} ${compass(r.GDir)}</span></td>`;}).join("")+"</tr>"; }
-  $("windOutlook").innerHTML=h+"</tbody>"; $("windOutlook2").innerHTML=h+"</tbody>";
+  $("windOutlook").innerHTML=h+"</tbody>";
 }
 
 function currentTab(){ const t=(location.hash||"#outlook").slice(1); return ["outlook","growth","wind","lightning","definitions"].includes(t)?t:"outlook"; }
