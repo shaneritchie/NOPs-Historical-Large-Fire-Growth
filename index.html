@@ -83,9 +83,10 @@ select{font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--bor
 footer{grid-column:span 12;color:var(--muted);font-size:12px;padding:4px 2px}
 a{color:var(--accent)}
 
-nav.tabs{display:flex;gap:4px;padding:0 24px;background:var(--surface-1);border-bottom:1px solid var(--border);overflow-x:auto}
-nav.tabs a{padding:10px 14px;color:var(--text-secondary);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap;font-weight:500}
-nav.tabs a[aria-current="page"]{color:var(--text-primary);border-bottom-color:var(--text-primary)}
+nav.tabs{display:flex;gap:4px;padding:0 24px;background:#1f3b2d;border-top:1px solid #2f5140;overflow-x:auto}
+nav.tabs a{padding:10px 14px;color:#c4d1c6;text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap;font-weight:500}
+nav.tabs a:hover{color:#fff}
+nav.tabs a[aria-current="page"]{color:#fff;border-bottom-color:#fff;font-weight:600}
 .filters{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 24px;max-width:1500px;margin:0 auto;font-size:13px;color:var(--text-secondary)}
 .filters label{display:flex;align-items:center;gap:6px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
@@ -275,7 +276,7 @@ th.sort:hover{color:var(--text-primary)}
 <main class="tab hidden" id="tab-definitions">
   <section class="card span-12">
     <h2>Definitions</h2>
-    <p class="note">How each term on this dashboard is defined and where the data come from. The full technical write-up is <code>data/DATA_DICTIONARY.md</code> in the GitHub repository.</p>
+    <p class="note">How each term on this dashboard is defined and where the data comes from. The full technical write-up is <code>data/DATA_DICTIONARY.md</code> in the GitHub repository.</p>
     <div class="defs">
 
     <h3>Fires and growth</h3>
