@@ -3,7 +3,7 @@
 **File:** `NOPs_Large_Fire_Growth_Days_2012_2026_SIG_Weather.csv`
 **Last updated:** November 23, 2026
 **Rows:** 4,623 fire-days (one row per fire, per day, per PSA)
-**Columns:** 45
+**Columns:** 48
 **Companion files:** `NOPs_2012_2020_FireFamilyPlus_SIG_Values_Archive.csv` (original FireFamily+ values), `nops_psa_conditions_notebook.py` (ArcGIS Online update script)
 **Coverage:** North Ops (ONCC) PSAs NC01–NC08, 2012 through October 2026
 
@@ -95,6 +95,9 @@ Categories follow the WIMS SIG Daily Listing. Each value is the average across t
 | Large_Wind_Event_Flag | 1 = GSpd at or above that PSA's threshold. |
 | Large_Fire_Starts_PSA_Day | Number of large fires that started in that PSA on that date. A fire's start is its first date in the perimeter data. |
 | Multi_Large_Fire_Start_Flag | 1 = 3 or more large fires started in that PSA on that date. |
+| DryWind_Index | Hot-dry-windy (HDW) index: VPDM in hPa × GSpd in m/s, a simplified form of the Hot-Dry-Windy Index (Srock et al. 2018). |
+| DryWind_Event_Threshold | That PSA's 90th percentile of DryWind_Index across all fire-days (NC01 223, NC02 423, NC03A 454, NC03B 489, NC04 367, NC05 486, NC06 489, NC07 365, NC08 543). |
+| Dry_Wind_Event_Flag | 1 = hot-dry-windy event: DryWind_Index at or above that PSA's threshold. |
 
 ## Known issues and caveats
 
@@ -138,6 +141,11 @@ The comparison is large growth days against other days when the same large fires
 
 - **Weather separates large growth days only modestly.** The best single variables (SC, BI, IC, FFWI, GSpd, F100) have an AUC of about 0.62–0.65 across North Ops, where 0.5 means no skill and 1.0 means perfect.
 - **The strongest signal is regional activity.** On days when 3 or more large fires started in a PSA, 67% of fire-days were large growth days, compared with 29% otherwise. A lightning cluster raised the rate from 30% to 47%, and a large wind event from 30% to 40%.
+- **Wind matters when the air is also dry** (tested December 2, 2026, `scripts/wind_definition_test.py`, using FEMS hourly observations for every station on every fire date, `data/station_day_wind.csv`):
+  - Gust-only wind events (PSA peak gust at its 90th percentile) were large growth days 40% of the time vs 30% otherwise, but windy days that weren't also dry were 33%, about the base rate. That is why NC03B (50% vs 47%, 6 events) and NC06 (44% vs 37%) showed little wind signal.
+  - Hot-dry-windy events (DryWind_Index at its 90th percentile) were large growth days 53% of the time vs 29% otherwise, and the gap held in every PSA (NC03B 83% vs 42%, NC06 48% vs 37%, NC04 47% vs 19%).
+  - Other gust measures were tested and gave little or no improvement over the PSA average: the windiest station, the 75th percentile across stations, the 3 windiest stations, the station nearest the fire (median 9 mi away; it did worse), and offshore direction.
+  - The dashboard marks hot-dry-windy events ♨ and keeps gust-only wind events ▲.
 - **The PSAs behave differently:**
   - NC01, NC02, NC03A and NC04 respond most to fire weather (best single-variable AUC 0.66–0.77).
   - NC03A shows the clearest separation (AUC about 0.75–0.77 on F100, SC, GSpd and BI).

@@ -12,6 +12,7 @@ Steps
    - Multi_Large_Fire_Start_Flag: 1 when that count is 3 or more.
    - Wind_Event_Threshold_mph: the PSA's 90th percentile of GSpd over all fire-days.
    - Large_Wind_Event_Flag: 1 when GSpd reaches it.
+   - DryWind_Index (VPDM hPa x GSpd m/s), DryWind_Event_Threshold (PSA 90th percentile), Dry_Wind_Event_Flag.
 2. Scoring thresholds for the 8 variables: the median on the PSA's large growth days. PSAs with
    fewer than 40 large growth days are blended toward the PSA's 60th percentile (40th for MxRH and
    F100) of all fire-days, weighted 30 days.
@@ -42,6 +43,12 @@ c["Multi_Large_Fire_Start_Flag"] = (c.Large_Fire_Starts_PSA_Day >= 3).astype(int
 wthr = c.groupby("PSANationa").GSpd.quantile(0.9).round(1)
 c["Wind_Event_Threshold_mph"] = c.PSANationa.map(wthr)
 c["Large_Wind_Event_Flag"] = (c.GSpd >= c.Wind_Event_Threshold_mph).astype(int)
+# Dry wind index: daily max VPD (hPa) x PSA-average peak gust (m/s), modeled on the Hot-Dry-Windy
+# Index. A dry wind event is a day at or above the PSA's 90th percentile over its fire-days.
+c["DryWind_Index"] = (c.VPDM / 100 * c.GSpd * 0.44704).round(1)
+dthr = c.groupby("PSANationa").DryWind_Index.quantile(0.9).round(1)
+c["DryWind_Event_Threshold"] = c.PSANationa.map(dthr)
+c["Dry_Wind_Event_Flag"] = (c.DryWind_Index >= c.DryWind_Event_Threshold).astype(int)
 c.to_csv(CSV, index=False)
 
 # 2-3. Thresholds and fuel gate
@@ -57,6 +64,7 @@ for p in sorted(c.PSANationa.unique()):
             med = (len(g) * med + BLEND_K * q) / (len(g) + BLEND_K)
         t[v] = (op, round(float(med), 1))
     t["_wind_event"] = (">=", float(wthr[p]))
+    t["_dry_wind"] = (">=", float(dthr[p]))
     t["_gate_ERC"] = ("<", round(float(g.ERC.quantile(0.05)), 1))
     t["_gate_F100"] = (">", round(float(g.F100.quantile(0.95)), 1))
     TH[p] = t
@@ -80,7 +88,7 @@ src = UPDATE.read_text()
 lines = ["THRESHOLDS = {"]
 for p, t in TH.items():
     main = ", ".join(f'"{v}": ("{t[v][0]}", {t[v][1]})' for v in VARS)
-    lines.append(f'    "{p}": {{{main},\n             "_wind_event": (">=", {t["_wind_event"][1]}),\n'
+    lines.append(f'    "{p}": {{{main},\n             "_wind_event": (">=", {t["_wind_event"][1]}), "_dry_wind": (">=", {t["_dry_wind"][1]}),\n'
                  f'             "_gate_ERC": ("<", {t["_gate_ERC"][1]}), "_gate_F100": (">", {t["_gate_F100"][1]})}},')
 lines.append("}")
 src = re.sub(r"THRESHOLDS = \{.*?\n\}\n", "\n".join(lines) + "\n", src, count=1, flags=re.S)

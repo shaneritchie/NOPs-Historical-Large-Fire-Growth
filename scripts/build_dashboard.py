@@ -74,7 +74,7 @@ F = [("date", None), ("fire", None), ("psa", "PSANationa"), ("acres", "Fire_Size
      ("Rain", "Rain"), ("RnDr", "RnDr"), ("Wind", "Wind"), ("WDir", "WDIR_deg"), ("GSpd", "GSpd"), ("GDir", "GDir"),
      ("VPDM", "VPDM"), ("VPDA", "VPDA"), ("FFWI", "FFWI"), ("SC", "SC"), ("ERC", "ERC"), ("BI", "BI"), ("IC", "IC"),
      ("F100", "F100"), ("F1000", "F1000"), ("L0", "Lightning_Day"), ("L3", "Lightning_Prior3d"),
-     ("L7", "Lightning_Prior7d"), ("LC", "Lightning_Cluster_Flag"), ("WE", "Large_Wind_Event_Flag"),
+     ("L7", "Lightning_Prior7d"), ("LC", "Lightning_Cluster_Flag"), ("WE", "Large_Wind_Event_Flag"), ("DW", "Dry_Wind_Event_Flag"), ("DWI", "DryWind_Index"),
      ("WT", "Wind_Event_Threshold_mph"), ("Starts", "Large_Fire_Starts_PSA_Day"), ("Score", None), ("G", None)]
 rows = []
 for i, r in c.iterrows():

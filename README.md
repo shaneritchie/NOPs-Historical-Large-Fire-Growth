@@ -11,13 +11,14 @@ It has four tabs:
 - **Outlook** (live):
   - a map of the 9 PSAs colored by concern level for today's observation or any of the next 6 forecast days
   - a 7-day outlook grid of concern level and score
-  - a **wind outlook** of each PSA's peak gust and direction against its large wind event threshold
+  - a **wind outlook** of each PSA's peak gust and direction against its large wind event threshold, with hot-dry-windy (HDW) days marked ♨
   - PSA detail, where the selected day sits in that PSA's history, and the PSA's large growth history
 - **Large growth days:** weather on large growth days compared with other fire-days for 16 variables, filterable by PSA, years, months and event type (wind events, lightning clusters, 50+ strikes in the prior 3 days, 3+ large fire starts). It includes:
   - a table ranking which variables separate large growth days best
   - peak gust direction roses for large growth days and other fire-days
   - a sortable table of every large growth day and its weather
-- **Wind events** (days the PSA-average peak gust reached the PSA's 90th percentile threshold):
+- **Definitions:** plain-language definitions of every term on the dashboard.
+- **Wind events**, switchable between hot-dry-windy (HDW) events (daily max VPD × peak gust at the PSA's 90th percentile, the default) and gust-only events (PSA-average peak gust at its 90th percentile):
   - the live wind outlook
   - the large growth rate on wind event days compared with other days, by PSA
   - gust direction roses, with offshore events showing up as north–east gusts
@@ -85,6 +86,7 @@ Concern levels describe how similar conditions are to past large growth days. Th
 | `scripts/flag_large_growth.py` | Sets the large growth day flag from the ONCC threshold chart: 25% of to-date acres, PSA minimums, capped at 10,000 ac (safe to re-run) |
 | `scripts/lfm_skill_test.js` | Live fuel moisture test (browser console); results in `data/LFM_TEST_RESULTS.md` |
 | `data/removed_rx_pile_burn_fire_days.csv` | 20 off-season fire-days removed as Rx or pile burns (see the data dictionary) |
+| `scripts/wind_definition_test.py` | Compares wind event definitions using station-level FEMS data (`data/station_day_wind.csv`, `data/raws_stations.csv`) |
 | `scripts/compute_thresholds.py` | Recomputes fire-start counts, wind event thresholds, scoring thresholds, the fuel gate and historical rates from the dataset |
 | `data/psa_thresholds.json` | Per-PSA thresholds used for scoring |
 | `data/DATA_DICTIONARY.md` | Column reference, methods, analysis and known issues |
