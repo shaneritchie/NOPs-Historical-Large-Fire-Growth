@@ -29,9 +29,12 @@
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--text-primary);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:16px 24px;border-bottom:1px solid var(--border);background:var(--surface-1)}
-header h1{font-size:18px;margin:0;font-weight:600}
-header .sub{color:var(--text-secondary);font-size:13px}
+/* Header matches the Fire Proximity & Land Impacts dashboard: forest green in light and dark mode */
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:16px 24px;background:#1f3b2d;color:#eef3ec}
+header h1{font-size:18px;margin:0;font-weight:600;color:#eef3ec}
+header .sub{color:#c4d1c6;font-size:13px}
+header button{background:#15291e;color:#fff;border-color:#46604e}
+header button:hover{background:#2a4a39}
 header .spacer{flex:1}
 header .logos{display:flex;align-items:center;gap:10px}
 header .logos img{height:56px;width:auto;display:block}
@@ -269,14 +272,6 @@ th.sort:hover{color:var(--text-primary)}
     <p class="callout" style="margin-top:12px">Lightning here is historical NLDN data (NOAA NCEI daily tile counts, available a few days after the fact). The live outlook doesn't include current lightning. That would need a real-time feed such as the ONCC lightning layers in ArcGIS Online.</p>
   </section>
 </main>
-<footer style="max-width:1500px;margin:0 auto;padding:0 24px 32px;display:block">
-    Data: RAWS observations, forecasts and NFDRS fuel model Y indices from the <a href="https://fems.fs2c.usda.gov/">FEMS</a> public climatology services, pulled live each time the page loads; PSA boundaries from the NIFC Predictive Service Area service. Historical statistics: 4,757 North Ops large fire-days, 2012–2026 (VIIRS fire perimeters 2012–2020; incident perimeters with VIIRS gap-filling 2021–2026), with PSA SIG weather from FEMS. Thresholds are the median value on each PSA's large growth days.
-    Concern levels describe how similar conditions are to past large growth days; they are not a forecast of fire behavior.
-  </footer>
-
-<div class="tip" id="tip"></div>
-
-<script src="dashboard_data.js"></script>
 <main class="tab hidden" id="tab-definitions">
   <section class="card span-12">
     <h2>Definitions</h2>
@@ -339,6 +334,14 @@ th.sort:hover{color:var(--text-primary)}
     </div>
   </section>
 </main>
+<footer style="max-width:1500px;margin:0 auto;padding:0 24px 32px;display:block">
+    Data: RAWS observations, forecasts and NFDRS fuel model Y indices from the <a href="https://fems.fs2c.usda.gov/">FEMS</a> public climatology services, pulled live each time the page loads; PSA boundaries from the NIFC Predictive Service Area service. Historical statistics: 4,757 North Ops large fire-days, 2012–2026 (VIIRS fire perimeters 2012–2020; incident perimeters with VIIRS gap-filling 2021–2026), with PSA SIG weather from FEMS. Thresholds are the median value on each PSA's large growth days.
+    Concern levels describe how similar conditions are to past large growth days; they are not a forecast of fire behavior.
+  </footer>
+
+<div class="tip" id="tip"></div>
+
+<script src="dashboard_data.js"></script>
 
 <script>
 const FEMS = "https://fems.fs2c.usda.gov/api/ext-climatology/";
