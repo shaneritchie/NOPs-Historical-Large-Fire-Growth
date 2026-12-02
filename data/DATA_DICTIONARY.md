@@ -2,7 +2,7 @@
 
 **File:** `NOPs_Large_Fire_Growth_Days_2012_2026_SIG_Weather.csv`
 **Last updated:** December 2, 2026
-**Rows:** 4,623 fire-days (one row per fire, per day, per PSA)
+**Rows:** 4,757 fire-days (one row per fire, per day, per PSA)
 **Columns:** 48
 **Companion files:** `NOPs_2012_2020_FireFamilyPlus_SIG_Values_Archive.csv` (original FireFamily+ values), `nops_psa_conditions_notebook.py` (ArcGIS Online update script)
 **Coverage:** North Ops (ONCC) PSAs NC01–NC08, 2012 through October 2026
@@ -13,9 +13,9 @@ This table pairs every day of growth on North Ops large fires with the weather, 
 
 ## How the data were built
 
-| Piece | 2012–2020 (3,243 rows) | 2021–2026 (1,380 rows) |
+| Piece | 2012–2020 (3,243 rows) | 2021–2026 (1,514 rows, including 134 for 2022) |
 |---|---|---|
-| Fire days and sizes | VIIRS daily fire perimeters (user-provided) | VIIRS daily fire perimeters (user-provided) |
+| Fire days and sizes | VIIRS daily fire perimeters (user-provided) | Mapped daily incident perimeters (NIFC), split by PSA, with VIIRS detections used to spread growth across gaps between perimeters (user's `Large_Growth_2022_2026_With_VIIRS` script; 2022 rebuilt from the NIFC 2022 archive, see known issue 12) |
 | Location (Lat/Long) | Centroid of that day's perimeter | Point of origin from WFIGS incident locations (same for every day of a fire) |
 | Elevation | User-provided, binned to 1,000 ft | USGS 3DEP elevation at point of origin, rounded to nearest 1,000 ft (minimum 1,000) |
 | SIG weather and indices | FEMS hourly observations, averaged across the PSA's RAWS (re-pulled Nov 2026; the original FireFamily+ values are in the archive file) | FEMS hourly observations, averaged across the PSA's RAWS |
@@ -135,17 +135,23 @@ Categories follow the WIMS SIG Daily Listing. Each value is the average across t
     - **Why:** the supplied flag matched the chart on nearly every 2012–2019 row, but missed many runs from 2020 on (2021: 34 flagged, 143 by the chart). Missed examples include Doe (August Complex) 135,193 ac on 9/9/2020, Sugar 39,238 ac on 7/9/2021, Caldor 18,372 ac on 8/17/2021 and Dixie 58,874 ac on 8/5/2021. 37 small 2012–2017 days had been flagged below their PSA minimum and are no longer flagged. One perimeter artifact is never flagged: Haypress (River Complex) on 9/19/2021 shows 193,414 ac in a day at max RH 98% and ERC 29, doubling its to-date acres when other River Complex fires were merged into its perimeter.
     - **Effect:** 1,227 large growth days became 1,455 (265 added, 37 removed); they now hold 69% of all growth acres, up from 41%. NC04 gained 95, NC07 73 and NC06 24. Thresholds moved by about 1 point at most. The score separates days better: Low 22% vs Very High 47%, up from 20% vs 36%. The original flag is kept in `LargeGrowthDayFlag_Original`.
 
-12. **2022 is missing.** The supplied perimeter exports have only 9 rows dated 2022 (none survived cleaning), so 2022 fires such as McKinney and Mosquito are not in the history. Adding a 2022 VIIRS perimeter export would fill the gap; rerun clean_dataset, flag_large_growth, compute_thresholds and build_dashboard afterward.
+12. **2022 was added from the NIFC 2022 Operational Data Archive** (December 2, 2026). The perimeter layer used for 2021–2026 (`Daily_Perimeters_2021_2026`) had no 2022 fires, so 2022 was rebuilt from the archive of every daily fire perimeter edit in the 2022 National Incident Feature Service (`Operational_Data_Archive_2022`, layer EventPolygon2022), following the same method as the 2021–2026 script (`Large_Growth_2022_2026_With_VIIRS.ipynb`):
+    - Daily fire perimeters for 39 incidents in or near North Ops; the latest edit of each perimeter on each UTC date (PolygonDateTime, else DateCurrent, else CreateDate); same-date perimeters unioned.
+    - Split by PSA, and daily growth = area newly burned compared with everything mapped before (cumulative footprint). Areas were measured on a 30 m grid.
+    - Gaps between perimeters were spread across days with NOAA-20 VIIRS detections inside the fire footprint (detections weighted by confidence and FRP, between discovery and containment/out), as in the 2021–2026 script. 32 of 134 rows are VIIRS-imputed.
+    - Fire–PSA series kept when they reach the PSA's large-fire size. Locations are WFIGS points of origin; elevation from USGS 3DEP; weather, lightning and flags built the same way as every other year.
+    - Result: 134 fire-days, 21 fires, 43 large growth days, including McKinney, Mosquito, Mountain, Mill, Barnes, Electra and the Six Rivers lightning fires (Campbell, Ammon, Yeti, Waterman, Bremer, Oak, Bravo, Cedar).
+    - **Caveats:** incident perimeters stop before some fires were out. Mosquito's archive perimeters end on 9/13 at about 63,400 of its final ~76,800 acres, so its later growth is missing. Single-perimeter fires (Mountain, Mill) have their whole size on one day. The 2022 rows are in `data/fire_growth_2022_nifc_archive.csv` with an observed/imputed flag; the build steps are in `scripts/add_2022/`.
 
 ## Large growth day analysis and dashboard thresholds
 
 The comparison is large growth days against other days when the same large fires were burning. Because every row is already a fire-day, the gaps are smaller than they would be against all summer days.
 
 - **Weather separates large growth days only modestly.** The best single variables (SC, BI, IC, FFWI, GSpd, F100) have an AUC of about 0.62–0.65 across North Ops, where 0.5 means no skill and 1.0 means perfect.
-- **The strongest signal is regional activity.** On days when 3 or more large fires started in a PSA, 67% of fire-days were large growth days, compared with 29% otherwise. A lightning cluster raised the rate from 30% to 47%, and a large wind event from 30% to 40%.
+- **The strongest signal is regional activity.** On days when 3 or more large fires started in a PSA, 66% of fire-days were large growth days, compared with 29% otherwise. A lightning cluster raised the rate from 30% to 47%, and a large wind event from 30% to 39%.
 - **Wind matters when the air is also dry** (tested December 2, 2026, `scripts/wind_definition_test.py`, using FEMS hourly observations for every station on every fire date, `data/station_day_wind.csv`):
   - Gust-only wind events (PSA peak gust at its 90th percentile) were large growth days 40% of the time vs 30% otherwise, but windy days that weren't also dry were 33%, about the base rate. That is why NC03B (50% vs 47%, 6 events) and NC06 (44% vs 37%) showed little wind signal.
-  - Hot-dry-windy events (DryWind_Index at its 90th percentile) were large growth days 53% of the time vs 29% otherwise, and the gap held in every PSA (NC03B 83% vs 42%, NC06 48% vs 37%, NC04 47% vs 19%).
+  - Hot-dry-windy events (DryWind_Index at its 90th percentile) were large growth days 53% of the time vs 29% otherwise (52% vs 29% after 2022 was added), and the gap held in every PSA (NC03B 83% vs 42%, NC06 48% vs 37%, NC04 47% vs 19%).
   - Other gust measures were tested and gave little or no improvement over the PSA average: the windiest station, the 75th percentile across stations, the 3 windiest stations, the station nearest the fire (median 9 mi away; it did worse), and offshore direction.
   - The dashboard marks hot-dry-windy events ♨ and keeps gust-only wind events ▲.
 - **The PSAs behave differently:**
@@ -173,7 +179,7 @@ Concern levels are based on the score:
 - High: 4–5
 - Very High: 6–8
 
-Across North Ops, 22% of fire-days at Low were large growth days, compared with 28% at Moderate, 34% at High and 47% at Very High (base rate 31%). The dashboard builds forecast days from FEMS hourly forecasts, read at 1300 and over each day exactly like the history, so all 8 variables are scored every day.
+Across North Ops, 22% of fire-days at Low were large growth days, compared with 29% at Moderate, 34% at High and 46% at Very High (base rate 31%). The dashboard builds forecast days from FEMS hourly forecasts, read at 1300 and over each day exactly like the history, so all 8 variables are scored every day.
 
 This replaced FEMS daily forecast summaries on November 23, 2026. Those summaries give daily peak values, which run well above 1300 values. On 10 August 2025 days at 8 NC04 stations, the peaks were higher by:
 
@@ -183,7 +189,7 @@ This replaced FEMS daily forecast summaries on November 23, 2026. Those summarie
 
 100-hr fuel moisture ran 0.7 points lower. As a result, forecast days had cleared thresholds more easily than observed days.
 
-**Weak-guide PSAs.** In PSAs where the large growth rate at Very High is less than 10 points above Low, the dashboard adds a ⚠ note. Since the November 23, 2026 re-flagging that is only NC06 (36% at Low, 42% at Very High). NC07 (47% → 58%) and NC08 (27% → 40%) no longer qualify. NC08 has few fire-days per level (0 of 11 at High), so read its rates loosely.
+**Weak-guide PSAs.** In PSAs where the large growth rate at Very High is less than 10 points above Low, the dashboard adds a ⚠ note. Since the November 23, 2026 re-flagging that is only NC06 (35% at Low, 42% at Very High). NC07 (47% → 58%) and NC08 (25% → 41%) no longer qualify. NC08 has few fire-days per level (0 of 11 at High), so read its rates loosely.
 
 **Fuel gate (added November 23, 2026).** If ERC is below the 5th percentile of the PSA's large growth days, or 100-hr fuel moisture is above the 95th percentile, the level is capped at Low whatever the score. The dashboard marks these days with ⊘.
 
@@ -196,7 +202,7 @@ The gate was added because wind and humidity alone could raise off-season days. 
 
 How the cutoffs were chosen, tested on 2012–2026:
 
-- **5th/95th percentile gate:** caps 26 of the 1,455 large growth days that had scored Moderate or higher, which is 0.5% of large-growth acres. None of them had scored Very High. The largest is Kelly on 8/24/2023 (Moderate, 12,086 ac). (Before re-flagging: 24 of 1,227, 0.8% of acres.)
+- **5th/95th percentile gate:** caps 25 of the 1,498 large growth days that had scored Moderate or higher, which is 0.5% of large-growth acres. None of them had scored Very High. The largest is Kelly on 8/24/2023 (Moderate, 12,086 ac). (Before re-flagging: 24 of 1,227, 0.8% of acres.)
 - **10th/90th percentile gate:** rejected. It would have capped 58 such days, including Zogg and Doe on 9/28/2020 and Kincade on 10/24/2019, all wind-driven High days.
 
 The large growth rates by level barely change with the gate, because the historical record holds few fire-days with wet fuels. The gate matters mostly outside fire season.

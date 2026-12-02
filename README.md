@@ -59,7 +59,7 @@ The page uses FEMS hourly observations where they exist, and FEMS hourly forecas
 
 Such days are marked ⊘, meaning fuels are not receptive. This stops wind or dry air alone from raising the level when the fuels can't carry fire, for example a November east wind event. Tested on 2012–2026, it capped 26 of 1,455 large growth days that had scored Moderate or higher, which is 0.5% of large-growth acres. None of those had scored Very High. The gate values are in `data/psa_thresholds.json` (`_gate_ERC`, `_gate_F100`).
 
-Across North Ops, 22% of fire-days at Low were large growth days, compared with 47% at Very High. The score works best in NC01–NC04. In NC05–NC07 weather alone separates large growth days less well. See `data/DATA_DICTIONARY.md` for the full analysis and caveats.
+Across North Ops, 22% of fire-days at Low were large growth days, compared with 46% at Very High. The score works best in NC01–NC04. In NC05–NC07 weather alone separates large growth days less well. See `data/DATA_DICTIONARY.md` for the full analysis and caveats.
 
 Concern levels describe how similar conditions are to past large growth days. They are not a forecast of fire behavior.
 
@@ -77,7 +77,7 @@ Concern levels describe how similar conditions are to past large growth days. Th
 | `data/history_rows.json`, `data/history_rows.js` | One row per fire-day with the fields the history tabs use; the `.js` copy is for opening the page as a local file (generated) |
 | `scripts/build_dashboard.py` | Rebuilds `dashboard_data.js` and the `data/history_rows` files from the historical CSV and the thresholds in the update script |
 | `scripts/nops_psa_conditions_update.py` | Updates the ArcGIS Online layer "NOPs PSA Fire Weather Conditions" (NIFC org) with the same calculations. Holds the PSA station lists and thresholds. |
-| `data/NOPs_Large_Fire_Growth_Days_2012_2026_SIG_Weather.csv` | 4,623 large fire-days with PSA SIG weather, lightning and event flags |
+| `data/NOPs_Large_Fire_Growth_Days_2012_2026_SIG_Weather.csv` | 4,757 large fire-days with PSA SIG weather, lightning and event flags |
 | `data/NOPs_2012_2020_FireFamilyPlus_SIG_Values_Archive.csv` | Original FireFamily+ values for 2012–2020, replaced in the main file by FEMS values |
 | `data/removed_late_perimeter_records.csv` | 47 rows dated years after their fire (final perimeters re-saved later), removed |
 | `data/merged_duplicate_rows.csv` | The original rows of 228 fire-days that were split across 2–3 rows and merged |

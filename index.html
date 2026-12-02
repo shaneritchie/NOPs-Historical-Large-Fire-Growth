@@ -254,7 +254,7 @@ th.sort:hover{color:var(--text-primary)}
   </section>
   <section class="card span-6">
     <h2>Large growth days after lightning, by year</h2>
-    <p class="note">Large growth days with any strikes within 20 miles in the prior 7 days, compared with those without. 2022 is missing from the source perimeter data.</p>
+    <p class="note">Large growth days with any strikes within 20 miles in the prior 7 days, compared with those without.</p>
     <div id="lYears"></div>
     <div class="legend"><span><i class="sw" style="background:var(--series-2)"></i>Lightning in prior 7 days</span><span><i class="sw" style="background:var(--series-1)"></i>No lightning in prior 7 days</span></div>
   </section>
@@ -267,7 +267,7 @@ th.sort:hover{color:var(--text-primary)}
   </section>
 </main>
 <footer style="max-width:1500px;margin:0 auto;padding:0 24px 32px;display:block">
-    Data: RAWS observations, forecasts and NFDRS fuel model Y indices from the <a href="https://fems.fs2c.usda.gov/">FEMS</a> public climatology services, pulled live each time the page loads; PSA boundaries from the NIFC Predictive Service Area service. Historical statistics: 4,623 North Ops large fire-days, 2012–2026 (VIIRS perimeters), with PSA SIG weather from FEMS. Thresholds are the median value on each PSA's large growth days.
+    Data: RAWS observations, forecasts and NFDRS fuel model Y indices from the <a href="https://fems.fs2c.usda.gov/">FEMS</a> public climatology services, pulled live each time the page loads; PSA boundaries from the NIFC Predictive Service Area service. Historical statistics: 4,757 North Ops large fire-days, 2012–2026 (VIIRS perimeters), with PSA SIG weather from FEMS. Thresholds are the median value on each PSA's large growth days.
     Concern levels describe how similar conditions are to past large growth days; they are not a forecast of fire behavior.
   </footer>
 
@@ -282,7 +282,7 @@ th.sort:hover{color:var(--text-primary)}
 
     <h3>Fires and growth</h3>
     <dl>
-      <dt>Fire-day</dt><dd>One large fire on one day, from VIIRS daily fire perimeters, North Ops PSAs NC01–NC08, 2012–2026. Every row in the history is a day when a large fire was already burning, so comparisons are against other days with fire on the ground, not against all summer days. <b>2022 is missing</b>: the source perimeter data has almost no 2022 fires (9 rows, all removed in cleaning), so McKinney, Mosquito and other 2022 fires are not in the history.</dd>
+      <dt>Fire-day</dt><dd>One large fire on one day, from VIIRS daily fire perimeters, North Ops PSAs NC01–NC08, 2012–2026. Every row in the history is a day when a large fire was already burning, so comparisons are against other days with fire on the ground, not against all summer days. 2022 comes from the NIFC 2022 incident perimeter archive, built the same way as 2021–2026 (Mosquito's perimeters end at about 63,000 of its 77,000 acres).</dd>
       <dt>Large growth day</dt><dd>From the ONCC large fire growth threshold chart: the fire grew at least <b>25% of its size the day before</b>. Each PSA has a minimum (NC01 50, NC02 75, NC03A 50, NC03B 150, NC04 75, NC05 150, NC06 150 then 100, NC07 50, NC08 400 acres), and the cutoff is <b>capped at 10,000 acres</b> for big fires. On a fire's first day the PSA minimum applies.</dd>
       <dt>Large growth rate</dt><dd>The share of fire-days that were large growth days, for example "38% of fire-days at Very High were large growth days."</dd>
       <dt>PSA-day</dt><dd>One PSA on one date. Several fires burning in the same PSA on the same date count as one PSA-day.</dd>
@@ -311,7 +311,7 @@ th.sort:hover{color:var(--text-primary)}
 
     <h3>Wind events</h3>
     <dl>
-      <dt>♨ Hot-dry-windy (HDW) event</dt><dd>Dry air and wind together. The HDW index is the day's maximum VPD (hPa) times the PSA-average peak gust (m/s), a simplified form of the Hot-Dry-Windy Index (Srock et al. 2018). An HDW event is a day at or above the PSA's 90th percentile of the index on 2012–2026 fire-days. This is the wind flag to watch: 53% of HDW event fire-days were large growth days, against 29% of other fire-days, and the lift holds in every PSA.</dd>
+      <dt>♨ Hot-dry-windy (HDW) event</dt><dd>Dry air and wind together. The HDW index is the day's maximum VPD (hPa) times the PSA-average peak gust (m/s), a simplified form of the Hot-Dry-Windy Index (Srock et al. 2018). An HDW event is a day at or above the PSA's 90th percentile of the index on 2012–2026 fire-days. This is the wind flag to watch: 52% of HDW event fire-days were large growth days, against 29% of other fire-days, and the lift holds in every PSA.</dd>
       <dt>▲ Large wind event (gust only)</dt><dd>The PSA-average peak gust at or above the PSA's 90th percentile of peak gust on 2012–2026 fire-days, with no humidity condition. Windy days that were not also dry were large growth days 33% of the time, about the same as any fire-day, which is why gust alone shows little signal in PSAs like NC03B and NC06.</dd>
       <dt>Why percentiles of fire-days</dt><dd>Each PSA's thresholds compare a day with other days when large fires were burning in that PSA, so a "windy" day in the Sacramento Valley and on the Modoc Plateau are each judged against their own fire seasons. With few fire-days (NC01, NC03A, NC03B, NC08) the thresholds rest on a handful of events.</dd>
       <dt>Thresholds</dt><dd><table class="mini"><thead><tr><th>PSA</th><th class="num">NC01</th><th class="num">NC02</th><th class="num">NC03A</th><th class="num">NC03B</th><th class="num">NC04</th><th class="num">NC05</th><th class="num">NC06</th><th class="num">NC07</th><th class="num">NC08</th></tr></thead><tbody><tr><td>Wind event: peak gust (mph)</td><td class="num">16.3</td><td class="num">23.8</td><td class="num">25.3</td><td class="num">33.1</td><td class="num">19</td><td class="num">24</td><td class="num">27</td><td class="num">22</td><td class="num">29</td></tr><tr><td>HDW event: HDW index</td><td class="num">223</td><td class="num">423</td><td class="num">454</td><td class="num">489</td><td class="num">367</td><td class="num">486</td><td class="num">489</td><td class="num">365</td><td class="num">543</td></tr></tbody></table></dd>
