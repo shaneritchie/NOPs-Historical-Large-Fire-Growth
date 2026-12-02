@@ -96,7 +96,7 @@ Categories follow the WIMS SIG Daily Listing. Each value is the average across t
 | Large_Fire_Starts_PSA_Day | Number of large fires that started in that PSA on that date. A fire's start is its first date in the perimeter data. |
 | Multi_Large_Fire_Start_Flag | 1 = 3 or more large fires started in that PSA on that date. |
 | DryWind_Index | Hot-dry-windy (HDW) index: VPDM in hPa × GSpd in m/s, a simplified form of the Hot-Dry-Windy Index (Srock et al. 2018). |
-| DryWind_Event_Threshold | That PSA's 90th percentile of DryWind_Index across all fire-days (NC01 223, NC02 423, NC03A 454, NC03B 489, NC04 367, NC05 486, NC06 489, NC07 365, NC08 543). |
+| DryWind_Event_Threshold | That PSA's 90th percentile of DryWind_Index across all fire-days (NC01 223, NC02 423, NC03A 454, NC03B 489, NC04 368, NC05 488, NC06 488, NC07 365, NC08 534). |
 | Dry_Wind_Event_Flag | 1 = hot-dry-windy event: DryWind_Index at or above that PSA's threshold. |
 
 ## Known issues and caveats
@@ -167,11 +167,11 @@ The comparison is large growth days against other days when the same large fires
 | NC02 | 46.2 | 28.1 | 32.8 | 17.5 | 20.0 | 1904 | 58.9 | 10.4 |
 | NC03A | 35.4 | 21.8 | 18.7 | 13.5 | 21.6 | 1319 | 82.9 | 13.2 |
 | NC03B | 51.4 | 32.5 | 36.2 | 23.4 | 25.1 | 2301 | 48.9 | 8.8 |
-| NC04 | 47.5 | 24.1 | 28.2 | 9.9 | 16.1 | 1956 | 64.0 | 10.5 |
-| NC05 | 53.4 | 29.2 | 40.1 | 15.4 | 18.0 | 2587 | 49.0 | 9.1 |
-| NC06 | 52.7 | 29.3 | 36.9 | 16.2 | 21.7 | 2157 | 51.0 | 9.0 |
+| NC04 | 47.5 | 24.1 | 28.1 | 10.0 | 16.2 | 1956 | 64.2 | 10.5 |
+| NC05 | 53.4 | 29.2 | 40.2 | 15.3 | 18.0 | 2597 | 49.0 | 9.1 |
+| NC06 | 52.8 | 29.4 | 36.9 | 16.0 | 21.4 | 2163 | 50.1 | 8.9 |
 | NC07 | 53.9 | 28.0 | 35.1 | 13.8 | 18.0 | 2028 | 50.0 | 9.2 |
-| NC08 | 54.1 | 29.3 | 37.3 | 17.4 | 24.0 | 2154 | 53.0 | 8.9 |
+| NC08 | 54.3 | 29.9 | 37.3 | 17.4 | 24.0 | 2174 | 50.9 | 8.9 |
 
 Concern levels are based on the score:
 - Low: 0–1
@@ -197,8 +197,8 @@ The gate was added because wind and humidity alone could raise off-season days. 
 
 | PSA | NC01 | NC02 | NC03A | NC03B | NC04 | NC05 | NC06 | NC07 | NC08 |
 |---|---|---|---|---|---|---|---|---|---|
-| ERC below | 20.0 | 35.4 | 26.3 | 35.6 | 29.3 | 43.0 | 44.1 | 35.4 | 44.5 |
-| 100-hr FM above (%) | 18.1 | 13.7 | 16.2 | 13.2 | 15.6 | 12.0 | 12.1 | 13.7 | 12.6 |
+| ERC below | 20.0 | 35.4 | 26.3 | 35.6 | 29.3 | 43.0 | 44.5 | 35.4 | 44.7 |
+| 100-hr FM above (%) | 18.1 | 13.7 | 16.2 | 13.2 | 15.2 | 12.0 | 12.0 | 13.7 | 12.5 |
 
 How the cutoffs were chosen, tested on 2012–2026:
 
