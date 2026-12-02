@@ -33,6 +33,11 @@ TH = ns["THRESHOLDS"]
 c["G"] = ((c.ERC < c.PSANationa.map(lambda p: TH[p]["_gate_ERC"][1])) |
           (c.F100 > c.PSANationa.map(lambda p: TH[p]["_gate_F100"][1]))).astype(int)   # fuel gate
 c["L"] = pd.cut(c.S, [-1, 1, 3, 5, 8], labels=LV).astype(str).where(c.G == 0, "Low")
+# A fire's first mapped day carries all growth since ignition, so it meets the large growth
+# cutoff far more often (about 70% of first days vs 21% of later days). The concern-level rates
+# the outlook quotes are for fires already burning: the fire had a perimeter the day before.
+_prior = c.Fire_Size_Cumulative - c.Fire_Size
+c["First"] = (_prior <= 0).astype(int)
 
 def q(x):
     # min, 10th, 25th, median, 75th, 90th, max
@@ -41,17 +46,20 @@ def q(x):
 HIST = {}
 for p, g in list(c.groupby("PSANationa")) + [("ALL", c)]:
     lg = g[g.LargeGrowthDayFlag == 1]
-    o = {"n": int(len(g)), "nlgd": int(len(lg)), "base": round(float(g.LargeGrowthDayFlag.mean() * 100), 1)}
-    o["levels"] = [{"level": l, "days": int((g.L == l).sum()),
-                    "lgd": int(g[g.L == l].LargeGrowthDayFlag.sum()),
-                    "rate": round(float(g[g.L == l].LargeGrowthDayFlag.mean() * 100), 1) if (g.L == l).sum() else None}
+    b, f = g[g.First == 0], g[g.First == 1]   # already burning / first mapped day
+    pr = lambda x: round(float(x.LargeGrowthDayFlag.mean() * 100), 1) if len(x) else None
+    o = {"n": int(len(b)), "nlgd": int(len(lg)), "base": pr(b),
+         "first": {"n": int(len(f)), "lgd": int(f.LargeGrowthDayFlag.sum()), "rate": pr(f)}}
+    o["levels"] = [{"level": l, "days": int((b.L == l).sum()),
+                    "lgd": int(b[b.L == l].LargeGrowthDayFlag.sum()),
+                    "rate": pr(b[b.L == l])}
                    for l in LV]
     o["vars"] = {v: {"lgd": q(lg[v].dropna()), "oth": q(g[g.LargeGrowthDayFlag == 0][v].dropna())}
                  for v in list(V) + ["Temp", "RH", "Wind"]}
     m = lg.groupby("month").size()
     o["months"] = [int(m.get(i, 0)) for i in range(1, 13)]
     o["top"] = [{"date": r.date, "fire": str(r.FireName).title(), "psa": r.PSANationa, "acres": int(r.Fire_Size),
-                 "S": int(r.S), "L": str(r.L), "G": int(r.G)} for r in lg.sort_values("Fire_Size", ascending=False).head(10).itertuples()]
+                 "S": int(r.S), "L": str(r.L), "G": int(r.G), "first": int(r.First)} for r in lg.sort_values("Fire_Size", ascending=False).head(10).itertuples()]
     HIST[p] = o
 
 # ERC and 100-hr FM on each PSA's large growth days (sorted), for "lower than on k of n" comparisons
@@ -67,9 +75,9 @@ print("Wrote dashboard_data.js", len(js), "bytes")
 # ---- Row-level history for the explorer tabs (data/history_rows.json) ----
 # Growth % from acres (the day's growth over the fire's size the day before); the supplied
 # GrowthPercent column is blank or 0 on many 2020-2026 rows.
-_prior = c.Fire_Size_Cumulative - c.Fire_Size
 c["GrowthCalc"] = (c.Fire_Size / _prior.where(_prior > 0) * 100).clip(upper=99999)
-F = [("date", None), ("fire", None), ("psa", "PSANationa"), ("acres", "Fire_Size"), ("growth", "GrowthCalc"),
+F = [("date", None), ("fire", None), ("psa", "PSANationa"), ("acres", "Fire_Size"), ("size", "Fire_Size_Cumulative"),
+     ("first", "First"), ("growth", "GrowthCalc"),
      ("lgd", "LargeGrowthDayFlag"), ("Temp", "Temp"), ("MaxT", "MaxT"), ("RH", "RH"), ("MxRH", "MxRH"),
      ("Rain", "Rain"), ("RnDr", "RnDr"), ("Wind", "Wind"), ("WDir", "WDIR_deg"), ("GSpd", "GSpd"), ("GDir", "GDir"),
      ("VPDM", "VPDM"), ("VPDA", "VPDA"), ("FFWI", "FFWI"), ("SC", "SC"), ("ERC", "ERC"), ("BI", "BI"), ("IC", "IC"),
@@ -88,7 +96,7 @@ for i, r in c.iterrows():
         else:
             v = r[col]
             if pd.isna(v): v = None
-            elif k in ("acres", "growth", "lgd", "L0", "L3", "L7", "LC", "WE", "Starts", "RnDr"): v = int(round(float(v)))
+            elif k in ("acres", "size", "first", "growth", "lgd", "L0", "L3", "L7", "LC", "WE", "Starts", "RnDr"): v = int(round(float(v)))
             elif k in ("WDir", "GDir", "VPDM", "VPDA"): v = int(round(float(v)))
             else: v = round(float(v), 1)
         out.append(v)

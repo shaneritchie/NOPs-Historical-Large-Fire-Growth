@@ -154,6 +154,7 @@ The comparison is large growth days against other days when the same large fires
   - Hot-dry-windy events (DryWind_Index at its 90th percentile) were large growth days 53% of the time vs 29% otherwise (52% vs 29% after 2022 was added), and the gap held in every PSA (NC03B 83% vs 42%, NC06 48% vs 37%, NC04 47% vs 19%).
   - Other gust measures were tested and gave little or no improvement over the PSA average: the windiest station, the 75th percentile across stations, the 3 windiest stations, the station nearest the fire (median 9 mi away; it did worse), and offshore direction.
   - The dashboard marks hot-dry-windy events ♨ and keeps gust-only wind events ▲.
+- **A fire's first mapped day is a different kind of day** (checked December 2, 2026). The first perimeter counts all growth since ignition as one day, so 70% of first days met the large growth cutoff, against 21% of days when the fire already had a perimeter the day before. First days are 994 of 4,757 fire-days but 692 of the 1,498 large growth days (46%). The weather signals hold on fires already burning: hot-dry-windy events 39% vs 20% (every PSA but NC05, 13 events), 50+ strikes in the prior 3 days 47% vs 17% with none. The dashboard's concern-level rates use fires already burning, and its history tabs have a Fire-days filter (all, already burning, first mapped day). Thresholds are still set from all large growth days.
 - **The PSAs behave differently:**
   - NC01, NC02, NC03A and NC04 respond most to fire weather (best single-variable AUC 0.66–0.77).
   - NC03A shows the clearest separation (AUC about 0.75–0.77 on F100, SC, GSpd and BI).
@@ -179,7 +180,7 @@ Concern levels are based on the score:
 - High: 4–5
 - Very High: 6–8
 
-Across North Ops, 22% of fire-days at Low were large growth days, compared with 29% at Moderate, 34% at High and 46% at Very High (base rate 31%). The dashboard builds forecast days from FEMS hourly forecasts, read at 1300 and over each day exactly like the history, so all 8 variables are scored every day.
+Across North Ops, on fires already burning (perimeter mapped the day before), 15% of days at Low were large growth days, compared with 18% at Moderate, 22% at High and 35% at Very High (base rate 21%). Counting fires' first mapped days too, the rates are 22%, 29%, 34% and 46% (base 31%); the dashboard quotes the already-burning rates. The dashboard builds forecast days from FEMS hourly forecasts, read at 1300 and over each day exactly like the history, so all 8 variables are scored every day.
 
 This replaced FEMS daily forecast summaries on November 23, 2026. Those summaries give daily peak values, which run well above 1300 values. On 10 August 2025 days at 8 NC04 stations, the peaks were higher by:
 
@@ -189,7 +190,7 @@ This replaced FEMS daily forecast summaries on November 23, 2026. Those summarie
 
 100-hr fuel moisture ran 0.7 points lower. As a result, forecast days had cleared thresholds more easily than observed days.
 
-**Weak-guide PSAs.** In PSAs where the large growth rate at Very High is less than 10 points above Low, the dashboard adds a ⚠ note. Since the November 23, 2026 re-flagging that is only NC06 (35% at Low, 42% at Very High). NC07 (47% → 58%) and NC08 (25% → 41%) no longer qualify. NC08 has few fire-days per level (0 of 11 at High), so read its rates loosely.
+**Weak-guide PSAs.** In PSAs where, on fires already burning, the large growth rate at Very High is less than 10 points above Low (each level with at least 10 days), the dashboard adds a ⚠ note. As of December 2, 2026 that is NC06 (29% at Low, 31% at Very High) and NC08 (29% and 29%). NC05 (25% → 36%), NC07 (25% → 46%) and NC04 (12% → 29%) do not qualify. NC01, NC03A and NC03B have fewer than 10 already-burning days at Low or Very High, so they are not judged.
 
 **Fuel gate (added November 23, 2026).** If ERC is below the 5th percentile of the PSA's large growth days, or 100-hr fuel moisture is above the 95th percentile, the level is capped at Low whatever the score. The dashboard marks these days with ⊘.
 

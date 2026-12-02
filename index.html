@@ -93,6 +93,7 @@ th.sort{cursor:pointer;user-select:none;white-space:nowrap}
 th.sort:hover{color:var(--text-primary)}
 .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px;font-size:12.5px;color:var(--text-secondary)}
 .pager button{padding:3px 10px}
+#gTable td,#wTable td,#lTable td,#top td{white-space:nowrap}
 .flag{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;background:var(--grid);color:var(--text-primary);margin-right:3px;white-space:nowrap}
 .roses{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .roses figure{margin:0;text-align:center}
@@ -100,6 +101,7 @@ th.sort:hover{color:var(--text-primary)}
 .callout{font-size:13px;color:var(--text-secondary);background:var(--page);border:1px solid var(--border);border-radius:8px;padding:10px 12px}
 .wcell{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:72px;height:28px;border-radius:5px;font-size:12px;font-variant-numeric:tabular-nums}
 .wcell.ev{background:var(--serious);color:#0b0b0b;font-weight:600}
+.wcell.gust{box-shadow:inset 0 0 0 2px var(--serious);font-weight:600}
 .hidden{display:none!important}
 </style>
 </head>
@@ -128,6 +130,7 @@ th.sort:hover{color:var(--text-primary)}
     <option value="all">All months</option><option value="6-10">Jun–Oct</option><option value="7-9">Jul–Sep</option>
     <option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option>
   </select></label>
+  <label>Fire-days <select id="fStage"><option value="all">All</option><option value="burning">Fire already burning</option><option value="first">Fire's first mapped day</option></select></label>
   <label id="fEvWrap">Days <select id="fEv">
     <option value="all">All fire-days</option><option value="dw">Hot-dry-windy (HDW) event days</option><option value="we">Gust-only wind event days</option><option value="lc">Lightning cluster days</option>
     <option value="l3">50+ strikes in prior 3 days</option><option value="ms">3+ large fire starts in PSA</option>
@@ -180,13 +183,13 @@ th.sort:hover{color:var(--text-primary)}
 
   <section class="card span-4">
     <h2 id="topTitle">Biggest growth days</h2>
-    <p class="note">Largest single-day growth, 2012–2026, with that day's concern level.</p>
+    <p class="note">Largest single-day growth, 2012–2026, with that day's concern level. "First day" = the fire's first mapped day, which counts all growth since ignition.</p>
     <table id="top"></table>
   </section>
 
   <section class="card span-12">
     <h2>Wind outlook</h2>
-    <p class="note">PSA-average daily peak gust (mph) and its direction (the direction the wind blows from). Shaded ▲ cells reach the PSA's large wind event threshold, its 90th percentile of peak gust on 2012–2026 fire-days; ♨ marks a hot-dry-windy event (dry air and wind together, see Definitions).</p>
+    <p class="note">PSA-average daily peak gust (mph) and the direction it blows from. <b>Shaded ♨ cells are hot-dry-windy (HDW) events</b>: dry air and wind together, the wind signal that has historically doubled the large growth rate. Outlined ▲ cells reach the gust-only threshold, which on its own has shown little effect. Both thresholds are the PSA's 90th percentile on 2012–2026 fire-days.</p>
     <div style="overflow-x:auto"><table id="windOutlook"></table></div>
   </section>
 
@@ -199,7 +202,7 @@ th.sort:hover{color:var(--text-primary)}
 </main>
 <main class="tab hidden" id="tab-growth">
   <section class="span-12"><div class="kpis" id="gKpis"></div>
-    <p class="note" style="margin:6px 2px 0">Large growth day (ONCC threshold chart): the fire grew at least 25% of its size the day before, with a PSA minimum (50–400 ac) and the cutoff capped at 10,000 ac for big fires.</p></section>
+    <p class="note" style="margin:6px 2px 0">Large growth day (ONCC threshold chart): the fire grew at least 25% of its size the day before, with a PSA minimum (50–400 ac) and the cutoff capped at 10,000 ac for big fires. A fire's first mapped day counts all growth since ignition and meets the cutoff about 70% of the time, so use the Fire-days filter to look at fires already burning.</p></section>
   <section class="card span-7">
     <h2>Weather on large growth days vs other fire-days</h2>
     <p class="note">Box = middle half (25th–75th percentile), whiskers = 10th–90th, tick = median. Uses the PSA SIG values for each fire-day matching the filters above.</p>
@@ -216,7 +219,7 @@ th.sort:hover{color:var(--text-primary)}
   </section>
   <section class="card span-12">
     <h2>Large growth days</h2>
-    <p class="note">Click a column to sort. ♨ = hot-dry-windy event; ▲ = large wind event (gust only); ⚡ = 3+ strikes within 20 mi that day; ✸ = 3+ large fires started in the PSA that day.</p>
+    <p class="note">Click a column to sort. ♨ = hot-dry-windy event; ▲ = large wind event (gust only); ⚡ = 3+ strikes within 20 mi that day; ✸ = 3+ large fires started in the PSA that day. Growth % = the day's growth over the fire's size the day before; "First day" = the fire's first mapped day.</p>
     <div style="overflow-x:auto"><table id="gTable"></table></div>
     <div class="pager" id="gPager"></div>
   </section>
@@ -267,7 +270,7 @@ th.sort:hover{color:var(--text-primary)}
   </section>
 </main>
 <footer style="max-width:1500px;margin:0 auto;padding:0 24px 32px;display:block">
-    Data: RAWS observations, forecasts and NFDRS fuel model Y indices from the <a href="https://fems.fs2c.usda.gov/">FEMS</a> public climatology services, pulled live each time the page loads; PSA boundaries from the NIFC Predictive Service Area service. Historical statistics: 4,757 North Ops large fire-days, 2012–2026 (VIIRS perimeters), with PSA SIG weather from FEMS. Thresholds are the median value on each PSA's large growth days.
+    Data: RAWS observations, forecasts and NFDRS fuel model Y indices from the <a href="https://fems.fs2c.usda.gov/">FEMS</a> public climatology services, pulled live each time the page loads; PSA boundaries from the NIFC Predictive Service Area service. Historical statistics: 4,757 North Ops large fire-days, 2012–2026 (VIIRS fire perimeters 2012–2020; incident perimeters with VIIRS gap-filling 2021–2026), with PSA SIG weather from FEMS. Thresholds are the median value on each PSA's large growth days.
     Concern levels describe how similar conditions are to past large growth days; they are not a forecast of fire behavior.
   </footer>
 
@@ -282,10 +285,12 @@ th.sort:hover{color:var(--text-primary)}
 
     <h3>Fires and growth</h3>
     <dl>
-      <dt>Fire-day</dt><dd>One large fire on one day, from VIIRS daily fire perimeters, North Ops PSAs NC01–NC08, 2012–2026. Every row in the history is a day when a large fire was already burning, so comparisons are against other days with fire on the ground, not against all summer days. 2022 comes from the NIFC 2022 incident perimeter archive, built the same way as 2021–2026 (Mosquito's perimeters end at about 63,000 of its 77,000 acres).</dd>
+      <dt>Fire-day</dt><dd>One large fire on one day in North Ops PSAs NC01–NC08, 2012–2026. Fire sizes come from VIIRS daily fire perimeters for 2012–2020 and from mapped incident perimeters, with VIIRS detections spreading growth across gaps, for 2021–2026. 2022 comes from the NIFC 2022 incident perimeter archive, built the same way (Mosquito's perimeters end at about 63,000 of its 77,000 acres). Comparisons are against other days with large fire on the ground, not against all summer days.</dd>
+      <dt>First mapped day / fire already burning</dt><dd>A fire's first mapped day counts all of its growth since ignition as one day, so it meets the large growth cutoff about 70% of the time; 46% of large growth days are first days. On days when the fire already had a perimeter the day before (fire already burning), 21% were large growth days. The outlook's rates use fires already burning; the history tabs have a Fire-days filter for either.</dd>
       <dt>Large growth day</dt><dd>From the ONCC large fire growth threshold chart: the fire grew at least <b>25% of its size the day before</b>. Each PSA has a minimum (NC01 50, NC02 75, NC03A 50, NC03B 150, NC04 75, NC05 150, NC06 150 then 100, NC07 50, NC08 400 acres), and the cutoff is <b>capped at 10,000 acres</b> for big fires. On a fire's first day the PSA minimum applies.</dd>
-      <dt>Large growth rate</dt><dd>The share of fire-days that were large growth days, for example "38% of fire-days at Very High were large growth days."</dd>
+      <dt>Large growth rate</dt><dd>The share of fire-days that were large growth days. For example, across North Ops, 35% of fire-days at Very High with the fire already burning were large growth days, against 15% at Low.</dd>
       <dt>PSA-day</dt><dd>One PSA on one date. Several fires burning in the same PSA on the same date count as one PSA-day.</dd>
+      <dt>Growth %</dt><dd>The day's growth divided by the fire's size the day before. Blank ("First day") on a fire's first mapped day; shown as "&gt;9,999%" when the size the day before was tiny.</dd>
       <dt>Large fire start / 3+ large fire starts ✸</dt><dd>A fire's start is its first date in the perimeter data. ✸ marks PSA-days when 3 or more fires that became large started in that PSA.</dd>
     </dl>
 
@@ -302,19 +307,19 @@ th.sort:hover{color:var(--text-primary)}
 
     <h3>Concern level and score</h3>
     <dl>
-      <dt>Score (0–8)</dt><dd>One point for each of 8 variables at or past the PSA's threshold: ERC, BI, IC, FFWI, peak gust and VPD avg at or above; max RH and 100-hr FM at or below. Each threshold is the median value on that PSA's large growth days, 2012–2026; PSAs with fewer than 40 large growth days are blended toward the PSA's 60th percentile of all fire-days (40th for max RH and 100-hr FM).</dd>
+      <dt>Score (0–8)</dt><dd>One point for each of 8 variables at or past the PSA's threshold: ERC, BI, IC, FFWI, peak gust and VPD avg at or above; max RH and 100-hr FM at or below. If a variable is missing, the points met are scaled to 8. Each threshold is the median value on that PSA's large growth days, 2012–2026; PSAs with fewer than 40 large growth days are blended toward the PSA's 60th percentile of all fire-days (40th for max RH and 100-hr FM).</dd>
       <dt>Concern level</dt><dd>Low 0–1, Moderate 2–3, High 4–5, Very High 6–8.</dd>
       <dt>⊘ Fuels not receptive</dt><dd>If ERC is below the 5th percentile of the PSA's large growth days, or 100-hr FM is above the 95th percentile, the level is capped at Low whatever the score.</dd>
-      <dt>⚠ Weak guide</dt><dd>Shown for PSAs where the large growth rate at Very High is less than 10 points above Low, so the level has little track record there.</dd>
-      <dt>Observed / Forecast / Partial</dt><dd>Observed = at least half the PSA's stations reported at 1300. Forecast = FEMS hourly forecast read the same way. Partial = today's observation, with forecast hours filling in the rest of the day for daily maximums.</dd>
+      <dt>⚠ Weak guide</dt><dd>Shown for PSAs where, on fires already burning, the large growth rate at Very High is less than 10 points above Low (each with at least 10 days), so the level has little track record there. Currently NC06 and NC08.</dd>
+      <dt>Observed / Forecast / Partial / No obs</dt><dd>Observed = at least half the PSA's stations reported at 1300. Forecast = FEMS hourly forecast read the same way. Partial = today's observation, with forecast hours filling in the rest of the day for daily maximums. No obs = FEMS has no 1300 observation for the latest day, so forecast values stand in.</dd>
     </dl>
 
     <h3>Wind events</h3>
     <dl>
-      <dt>♨ Hot-dry-windy (HDW) event</dt><dd>Dry air and wind together. The HDW index is the day's maximum VPD (hPa) times the PSA-average peak gust (m/s), a simplified form of the Hot-Dry-Windy Index (Srock et al. 2018). An HDW event is a day at or above the PSA's 90th percentile of the index on 2012–2026 fire-days. This is the wind flag to watch: 52% of HDW event fire-days were large growth days, against 29% of other fire-days, and the lift holds in every PSA.</dd>
-      <dt>▲ Large wind event (gust only)</dt><dd>The PSA-average peak gust at or above the PSA's 90th percentile of peak gust on 2012–2026 fire-days, with no humidity condition. Windy days that were not also dry were large growth days 33% of the time, about the same as any fire-day, which is why gust alone shows little signal in PSAs like NC03B and NC06.</dd>
+      <dt>♨ Hot-dry-windy (HDW) event</dt><dd>Dry air and wind together. The HDW index is the day's maximum VPD (hPa) times the PSA-average peak gust (m/s), a simplified form of the Hot-Dry-Windy Index (Srock et al. 2018). An HDW event is a day at or above the PSA's 90th percentile of the index on 2012–2026 fire-days. This is the wind flag to watch: on fires already burning, 39% of HDW event days were large growth days, against 20% of other days (all fire-days: 52% vs 29%). The lift holds in every PSA except NC05, where only 13 already-burning days had an HDW event.</dd>
+      <dt>▲ Large wind event (gust only)</dt><dd>The PSA-average peak gust at or above the PSA's 90th percentile of peak gust on 2012–2026 fire-days, with no humidity condition. On fires already burning, windy days that were not also dry were large growth days 19% of the time, about the same as any day (21%), which is why gust alone shows little signal in PSAs like NC03B and NC06.</dd>
       <dt>Why percentiles of fire-days</dt><dd>Each PSA's thresholds compare a day with other days when large fires were burning in that PSA, so a "windy" day in the Sacramento Valley and on the Modoc Plateau are each judged against their own fire seasons. With few fire-days (NC01, NC03A, NC03B, NC08) the thresholds rest on a handful of events.</dd>
-      <dt>Thresholds</dt><dd><table class="mini"><thead><tr><th>PSA</th><th class="num">NC01</th><th class="num">NC02</th><th class="num">NC03A</th><th class="num">NC03B</th><th class="num">NC04</th><th class="num">NC05</th><th class="num">NC06</th><th class="num">NC07</th><th class="num">NC08</th></tr></thead><tbody><tr><td>Wind event: peak gust (mph)</td><td class="num">16.3</td><td class="num">23.8</td><td class="num">25.3</td><td class="num">33.1</td><td class="num">19</td><td class="num">24</td><td class="num">27</td><td class="num">22</td><td class="num">29</td></tr><tr><td>HDW event: HDW index</td><td class="num">223</td><td class="num">423</td><td class="num">454</td><td class="num">489</td><td class="num">368</td><td class="num">488</td><td class="num">488</td><td class="num">365</td><td class="num">534</td></tr></tbody></table></dd>
+      <dt>Thresholds</dt><dd><table class="mini"><thead><tr><th>PSA</th><th class="num">NC01</th><th class="num">NC02</th><th class="num">NC03A</th><th class="num">NC03B</th><th class="num">NC04</th><th class="num">NC05</th><th class="num">NC06</th><th class="num">NC07</th><th class="num">NC08</th></tr></thead><tbody><tr><td>Wind event: peak gust (mph)</td><td class="num">16.3</td><td class="num">23.8</td><td class="num">25.3</td><td class="num">33.1</td><td class="num">19.0</td><td class="num">24.0</td><td class="num">27.0</td><td class="num">22.0</td><td class="num">29.0</td></tr><tr><td>HDW event: HDW index</td><td class="num">223</td><td class="num">423</td><td class="num">454</td><td class="num">489</td><td class="num">368</td><td class="num">488</td><td class="num">488</td><td class="num">365</td><td class="num">534</td></tr></tbody></table></dd>
       <dt>Alternatives tested</dt><dd>The strongest station in the PSA, the 75th percentile across stations, the 3 windiest stations, the station nearest the fire, and offshore (north–southeast) gust direction. None beat the PSA average by much, and the nearest station did worse. Adding dry air (the HDW index) made the largest difference. Details: <code>scripts/wind_definition_test.py</code>.</dd>
     </dl>
 
@@ -352,6 +357,9 @@ const $ = id => document.getElementById(id);
 const fmt = (v,d=1) => v==null||isNaN(v) ? "–" : (Math.abs(v)>=100? Math.round(v).toLocaleString() : (+v).toFixed(d).replace(/\.0$/,""));
 
 /* ---------- theme ---------- */
+const isDark = () => document.documentElement.getAttribute("data-theme")==="dark" ||
+  (!document.documentElement.hasAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+$("theme").textContent = isDark() ? "Light" : "Dark";
 $("theme").onclick = () => {
   const dark = document.documentElement.getAttribute("data-theme")==="dark" ||
     (!document.documentElement.hasAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
@@ -475,7 +483,6 @@ function score(r){
   r.Met=met; r.Possible=n; r.Score=n?Math.round(met.length/n*8):null;
   r.Gate = (r.ERC!=null && r.ERC < th._gate_ERC[1]) || (r.F100!=null && r.F100 > th._gate_F100[1]);
   r.Concern = r.Score==null ? null : r.Gate ? "Low" : LEVELS.filter(([a])=>r.Score>=a).pop()[1];
-  r.Rate = r.Concern ? CFG.HR[r.PSA][r.Concern] : null;
   r.WindEvent = r.GSpd!=null && r.GSpd>=th._wind_event[1];
   r.DWI = (r.VPDM!=null && r.GSpd!=null) ? r.VPDM/100 * r.GSpd*0.44704 : null;   // HDW-style index: max VPD (hPa) x peak gust (m/s)
   r.DryWind = r.DWI!=null && th._dry_wind && r.DWI>=th._dry_wind[1];
@@ -532,9 +539,9 @@ const MIN_N = 10;
    (large growth rate at Very High < 10 points above Low). */
 function skillNote(psa){
   const H=HIST[psa]; if(!H) return "";
-  const lo=H.levels[0], vh=H.levels[3]; if(lo.rate==null||vh.rate==null) return "";
+  const lo=H.levels[0], vh=H.levels[3]; if(lo.rate==null||vh.rate==null||lo.days<MIN_N||vh.days<MIN_N) return "";
   if (vh.rate - lo.rate >= 10) return "";
-  return `In ${psa} the concern level hasn't historically changed the odds much: ${Math.round(lo.rate)}% of fire-days at Low were large growth days, ${Math.round(vh.rate)}% at Very High (2012–2026). Weigh lightning and new large fire starts more here.`;
+  return `In ${psa} the concern level hasn't historically changed the odds much: on fires already burning, ${Math.round(lo.rate)}% of days at Low were large growth days and ${Math.round(vh.rate)}% at Very High (2012–2026). Check the HDW event flag (♨) and recent lightning on the history tabs.`;
 }
 /* Where today's ERC / 100-hr sits among the PSA's past large growth days, as counts. */
 function fuelCompare(psa, v, x){
@@ -558,10 +565,10 @@ function fuelCompare(psa, v, x){
 function fuelLines(psa, r){ return ["ERC","F100"].map(v=>fuelCompare(psa,v,r[v])).filter(Boolean).join("<br>"); }
 function rateText(psa, r){
   if(!r || !r.Concern) return "";
-  if(r.Gate) return `Fuels are wetter than on 95% of past large growth days in ${psa} (ERC or 100-hr), so there's no comparable fire-season history to give a rate.`;
+  if(r.Gate) return `Fuels are less receptive than on 95% of past ${psa} large growth days (ERC lower or 100-hr FM higher), so there's no comparable fire-season history to give a rate.`;
   const H=HIST[psa], L=H.levels.find(l=>l.level===r.Concern);
-  if(!L || L.days<MIN_N || L.rate==null) return `Too few past ${psa} fire-days at ${r.Concern} (${L?L.days:0}) to give a reliable rate.`;
-  return `When a large fire was already burning in ${psa} at ${r.Concern}, ${Math.round(L.rate)}% of those fire-days were large growth days, against ${Math.round(H.base)}% on all ${psa} fire-days (${L.days.toLocaleString()} days, 2012–2026).`;
+  if(!L || L.days<MIN_N || L.rate==null) return `Too few past ${psa} days at ${r.Concern} with a large fire already burning (${L?L.days:0}) to give a reliable rate.`;
+  return `When a large fire was already burning in ${psa} at ${r.Concern}, ${Math.round(L.rate)}% of those days were large growth days, against ${Math.round(H.base)}% at any level (${L.days.toLocaleString()} days, 2012–2026).`;
 }
 function render(){ renderDays(); renderMap(); renderOutlook(); renderWindOutlook(); renderDetail(); renderDist(); renderHist(); renderStations(); }
 const md = d => `${+d.slice(5,7)}/${+d.slice(8,10)}`;
@@ -737,7 +744,7 @@ function levelStack(el, H){
   lv.forEach((l,i)=>{
     const x=L+i*bw+bw*.2, w=bw*.6, h1=l.lgd*s, h2=(l.days-l.lgd)*s, y1=Hh-B-h1, y2=y1-h2-(h1&&h2?2:0);
     const few=l.days<MIN_N, pct=l.rate==null?"–":Math.round(l.rate)+"%";
-    const t=`<b>${l.level}</b>: ${l.days.toLocaleString()} fire-days with a large fire already burning<br>${l.lgd.toLocaleString()} became large growth days (${pct})<br>${sel==null?"":sel.psa} average: ${Math.round(H.base)}%${few?"<br>Too few days for a reliable rate":""}`;
+    const t=`<b>${l.level}</b>: ${l.days.toLocaleString()} days with a large fire already burning<br>${l.lgd.toLocaleString()} became large growth days (${pct})<br>${sel==null?"":sel.psa} average: ${Math.round(H.base)}%${few?"<br>Too few days for a reliable rate":""}`;
     if(h1) svg+=`<rect x="${x}" y="${y1}" width="${w}" height="${h1}" fill="var(--series-2)" data-t="${t}"/>`;
     if(h2) svg+=`<path d="M${x} ${y2+h2} V${y2+Math.min(3,h2)} Q${x} ${y2} ${x+3} ${y2} H${x+w-3} Q${x+w} ${y2} ${x+w} ${y2+Math.min(3,h2)} V${y2+h2}Z" fill="var(--series-1)" data-t="${t}"/>`;
     const top=Math.min(y1,y2);
@@ -751,15 +758,15 @@ function levelStack(el, H){
 function renderHist(){
   const H=HIST[sel.psa];
   $("rateTitle").textContent=`${sel.psa}: fire-days by concern level`;
-  $("rateNote").textContent=`Days when a large fire was already burning in ${sel.psa}, 2012–2026, at each concern level. The orange part became large growth days; the % is that share (${sel.psa} average ${Math.round(H.base)}%). * = fewer than ${MIN_N} days, too few for a reliable rate.${skillNote(sel.psa)?" ⚠ The share barely changes with level here, so the level is a weak guide in "+sel.psa+".":""}`;
+  $("rateNote").textContent=`Days when a large fire was already burning in ${sel.psa} (mapped the day before), 2012–2026, at each concern level. The orange part became large growth days; the % is that share (${sel.psa} average ${Math.round(H.base)}%). Not shown: fires' first mapped days, ${Math.round(H.first.rate)}% of which met the cutoff (${H.first.lgd} of ${H.first.n}). * = fewer than ${MIN_N} days, too few for a reliable rate.${skillNote(sel.psa)?" ⚠ The share barely changes with level here, so the level is a weak guide in "+sel.psa+".":""}`;
   levelStack($("rate"), H);
   $("monthTitle").textContent=`${sel.psa}: large growth days by month`;
   $("monthNote").textContent=`${H.nlgd.toLocaleString()} large growth days, 2012–2026.`;
   const M=["J","F","M","A","M","J","J","A","S","O","N","D"], MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   bars($("months"), M, H.months, {aria:"Large growth days by month", tip:i=>`<b>${MN[i]}</b><br>${H.months[i]} large growth days`});
   $("topTitle").textContent=`${sel.psa}: biggest growth days`;
-  $("top").innerHTML=`<thead><tr><th>Date</th><th>Fire</th><th class="num">Acres</th><th>Level</th></tr></thead><tbody>`+
-    H.top.map(t=>`<tr><td>${t.date}</td><td>${t.fire}${sel.psa==="ALL"?` <span class="muted">${t.psa}</span>`:""}</td><td class="num">${t.acres.toLocaleString()}</td><td>${lvlLabel(t.L)} ${t.S}${t.G?" ⊘":""}</td></tr>`).join("")+"</tbody>";
+  $("top").innerHTML=`<thead><tr><th>Date</th><th>Fire</th><th class="num">Growth (ac)</th><th>Level</th></tr></thead><tbody>`+
+    H.top.map(t=>`<tr><td>${t.date}</td><td>${t.fire}${t.first?' <span class="muted">first day</span>':""}</td><td class="num">${t.acres.toLocaleString()}</td><td>${lvlLabel(t.L)} ${t.S}${t.G?" ⊘":""}</td></tr>`).join("")+"</tbody>";
 }
 
 /* ================= history explorer tabs ================= */
@@ -783,14 +790,14 @@ function loadHistory(){
     $("fPSA").innerHTML = `<option value="ALL">All North Ops</option>`+PSAS.map(p=>`<option value="${p}">${p} ${NAMES[p]||""}</option>`).join("");
     $("fY0").innerHTML = yrs.map(y=>`<option${y===yrs[0]?" selected":""}>${y}</option>`).join("");
     $("fY1").innerHTML = yrs.map(y=>`<option${y===yrs[yrs.length-1]?" selected":""}>${y}</option>`).join("");
-    ["fPSA","fY0","fY1","fMon","fEv","wType"].forEach(id=>$(id).onchange=()=>{PG={g:0,w:0,l:0};renderTab();});
+    ["fPSA","fY0","fY1","fMon","fStage","fEv","wType"].forEach(id=>$(id).onchange=()=>{PG={g:0,w:0,l:0}; if(id==="wType") SORT.w=[$("wType").value==="dw"?"DWI":"GSpd",-1]; renderTab();});
   }).catch(e=>{ HLOAD=null; throw e; });
   return HLOAD;
 }
 function filtered(useEv=true){
-  const p=$("fPSA").value, y0=+$("fY0").value, y1=+$("fY1").value, m=$("fMon").value, ev=$("fEv").value;
+  const p=$("fPSA").value, y0=+$("fY0").value, y1=+$("fY1").value, m=$("fMon").value, ev=$("fEv").value, st=$("fStage").value;
   const [m0,m1] = m==="all" ? [1,12] : m.includes("-") ? m.split("-").map(Number) : [+m,+m];
-  return H.filter(r=>(p==="ALL"||r.psa===p) && r.year>=y0 && r.year<=y1 && r.month>=m0 && r.month<=m1 &&
+  return H.filter(r=>(p==="ALL"||r.psa===p) && (st==="all" || (st==="first")===!!r.first) && r.year>=y0 && r.year<=y1 && r.month>=m0 && r.month<=m1 &&
     (!useEv || ev==="all" || (ev==="we"&&r.WE) || (ev==="dw"&&r.DW) || (ev==="lc"&&r.LC) || (ev==="l3"&&r.L3>=50) || (ev==="ms"&&r.Starts>=3)));
 }
 const pct = (a,b) => b ? Math.round(a/b*100) : null;
@@ -850,7 +857,7 @@ function groupBars(el, cats, A, B, nA, nB, aria){
   el.innerHTML=svg+"</svg>"; bindTips(el);
 }
 
-let PG={g:0,w:0,l:0}, SORT={g:["acres",-1],w:["GSpd",-1],l:["L3",-1]};
+let PG={g:0,w:0,l:0}, SORT={g:["acres",-1],w:["DWI",-1],l:["L3",-1]};
 function table(key, el, pager, rows, cols){
   const [sk,sd]=SORT[key]; rows=[...rows].sort((a,b)=>{const x=a[sk],y=b[sk]; if(x==null) return 1; if(y==null) return -1; return (x>y?1:x<y?-1:0)*sd;});
   const per=25, pages=Math.max(1,Math.ceil(rows.length/per)); PG[key]=Math.min(PG[key],pages-1);
@@ -863,6 +870,7 @@ function table(key, el, pager, rows, cols){
 }
 const flags = r => `${r.DW?'<span class="flag" title="Hot-dry-windy event">♨</span>':""}${r.WE?'<span class="flag" title="Large wind event (gust only)">▲</span>':""}${r.LC?'<span class="flag" title="Lightning cluster">⚡</span>':""}${r.Starts>=3?'<span class="flag" title="3+ large fire starts">✸</span>':""}`;
 const scoreLvl = (s,g) => s==null?null:g?"Low":LEVELS.filter(([a])=>s>=a).pop()[1];
+const growthPct = r => r.first ? '<span class="muted">First day</span>' : r.growth==null ? "–" : r.growth>9999 ? "&gt;9,999" : Math.round(r.growth).toLocaleString();
 const gust = r => r.GSpd==null?"–":`${fmt(r.GSpd)} ${compass(r.GDir)}`;
 
 function renderGrowth(){
@@ -870,13 +878,14 @@ function renderGrowth(){
   $("fCount").textContent=`${all.length.toLocaleString()} fire-days match`;
   const days=new Set(A.map(r=>r.psa+r.date)).size;
   $("gKpis").innerHTML = kpi(A.length.toLocaleString(),`large growth fire-days (${days.toLocaleString()} PSA-days)`)+kpi(`${pct(A.length,all.length)??"–"}%`,`of ${all.length.toLocaleString()} fire-days were large growth days`)+
-    kpi(`${pct(A.filter(r=>r.DW).length,A.length)??"–"}%`,"of large growth days were hot-dry-windy event days")+kpi(`${pct(A.filter(r=>r.L3>0).length,A.length)??"–"}%`,"had lightning within 20 mi in the prior 3 days");
+    kpi(`${pct(A.filter(r=>r.DW).length,A.length)??"–"}%`,"of large growth days were hot-dry-windy event days")+kpi(`${pct(A.filter(r=>r.L3>0).length,A.length)??"–"}%`,"had lightning within 20 mi in the prior 3 days")+
+    ($("fStage").value==="all"?kpi(`${pct(A.filter(r=>r.first).length,A.length)??"–"}%`,"were the fire's first mapped day (growth since ignition)"):"");
   boxPairs($("gBoxes"), A, B, COMPARE);
   const sep=COMPARE.map(k=>{const a=vals(A,k), b=vals(B,k), s=VDIR[k]||1; const u=auc(a.map(v=>v*s),b.map(v=>v*s)); return {k,u,ma:quant(a,.5),mb:quant(b,.5)};}).filter(x=>x.u!=null).sort((x,y)=>y.u-x.u);
   $("gSep").innerHTML=`<thead><tr><th>Variable</th><th class="num">Large growth median</th><th class="num">Other median</th><th class="num">Separation</th></tr></thead><tbody>`+
     sep.map(x=>`<tr><td>${VLAB[x.k]}</td><td class="num">${fmt(x.ma)}</td><td class="num">${fmt(x.mb)}</td><td class="num">${Math.round(x.u*100)}%</td></tr>`).join("")+"</tbody>";
   $("gRoseL").dataset.c="var(--series-2)"; rose($("gRoseL"), vals(A,"GDir"), "Large growth days"); rose($("gRoseO"), vals(B,"GDir"), "Other fire-days");
-  table("g",$("gTable"),$("gPager"),A,[{k:"date",h:"Date",f:r=>r.date},{k:"fire",h:"Fire",f:r=>r.fire},{k:"psa",h:"PSA",f:r=>r.psa},{k:"acres",h:"Acres",num:1,f:r=>r.acres.toLocaleString()},{k:"growth",h:"Growth %",num:1},
+  table("g",$("gTable"),$("gPager"),A,[{k:"date",h:"Date",f:r=>r.date},{k:"fire",h:"Fire",f:r=>r.fire},{k:"psa",h:"PSA",f:r=>r.psa},{k:"acres",h:"Growth (ac)",num:1,f:r=>r.acres.toLocaleString()},{k:"size",h:"Size (ac)",num:1,f:r=>r.size==null?"–":r.size.toLocaleString()},{k:"growth",h:"Growth %",num:1,f:growthPct},
     {k:"Temp",h:"Temp",num:1},{k:"RH",h:"RH",num:1},{k:"MxRH",h:"Max RH",num:1},{k:"Wind",h:"Wind",num:1},{k:"GSpd",h:"Gust",num:1,f:gust},{k:"VPDA",h:"VPD avg",num:1},
     {k:"ERC",h:"ERC",num:1},{k:"BI",h:"BI",num:1},{k:"FFWI",h:"FFWI",num:1},{k:"F100",h:"100-hr",num:1},{k:"L3",h:"Strikes 3 d",num:1},{k:"Score",h:"Level",f:r=>lvlLabel(scoreLvl(r.Score,r.G))+" "+r.Score+(r.G?" ⊘":"")},{k:"WE",h:"Flags",f:flags}]);
 }
@@ -897,14 +906,14 @@ function renderWind(){
   $("wRate").dataset.a=DWsel?"HDW event days":"Wind event days"; groupBars($("wRate"), cats, A, B, nA, nB, `Large growth rate on ${evName} days vs other days by PSA`);
   $("wRateNote").textContent = DWsel
     ? `Share of fire-days that were large growth days (groups with fewer than 5 days are left blank). A hot-dry-windy event is a day when the HDW index (daily max VPD in hPa × PSA-average peak gust in m/s) reaches the PSA's 90th percentile of fire-days: ${PSAS.map(p=>`${p} ${Math.round(CFG.TH[p]._dry_wind[1])}`).join(", ")}.`
-    : `Share of fire-days that were large growth days (groups with fewer than 5 days are left blank). A gust-only wind event is a day when the PSA-average peak gust reaches the PSA's 90th percentile of fire-days: ${PSAS.map(p=>`${p} ${CFG.TH[p]._wind_event[1]}`).join(", ")} mph.`;
+    : `Share of fire-days that were large growth days (groups with fewer than 5 days are left blank). A gust-only wind event is a day when the PSA-average peak gust reaches the PSA's 90th percentile of fire-days: ${PSAS.map(p=>`${p} ${(+CFG.TH[p]._wind_event[1]).toFixed(1)}`).join(", ")} mph.`;
   $("wRateTitle").textContent=`Large growth rate on ${evName} days vs other days`; $("wRoseTitle").textContent=`Gust direction on ${evName} days`; $("wMonthTitle").textContent=`${evName[0].toUpperCase()+evName.slice(1)} days by month`; $("wTableTitle").textContent=`${evName[0].toUpperCase()+evName.slice(1)} days`;
   document.querySelector("#wRate").parentElement.querySelector(".legend span:first-child").lastChild.textContent = DWsel?"HDW event days":"Wind event days";
   $("wRoseE").dataset.c="var(--serious)"; rose($("wRoseE"), pd.map(d=>d.GDir).filter(v=>v!=null), `All ${evName} days`);
   $("wRoseL").dataset.c="var(--series-2)"; rose($("wRoseL"), psaDays(E.filter(r=>r.lgd)).map(d=>d.GDir).filter(v=>v!=null), `${evName[0].toUpperCase()+evName.slice(1)} days with large growth`);
   const mc=Array(12).fill(0); pd.forEach(d=>mc[+d.date.slice(5,7)-1]++);
-  bars($("wMonths"), MONTHS.map(m=>m[0]), mc, {W:480,H:190,aria:"Wind event days by month", tip:i=>`<b>${MONTHS[i]}</b><br>${mc[i]} ${evName} PSA-days`});
-  table("w",$("wTable"),$("wPager"),pd,[{k:"date",h:"Date",f:r=>r.date},{k:"psa",h:"PSA",f:r=>r.psa},{k:"GSpd",h:"Peak gust",num:1},{k:"GDir",h:"From",f:r=>`${compass(r.GDir)} ${r.GDir??""}°`},{k:"DWI",h:"HDW index",num:1},{k:"VPDM",h:"VPD max",num:1},
+  bars($("wMonths"), MONTHS.map(m=>m[0]), mc, {W:480,H:190,colors:mc.map(()=>"var(--series-2)"),aria:"Wind event days by month", tip:i=>`<b>${MONTHS[i]}</b><br>${mc[i]} ${evName} PSA-days`});
+  table("w",$("wTable"),$("wPager"),pd,[{k:"date",h:"Date",f:r=>r.date},{k:"psa",h:"PSA",f:r=>r.psa},{k:"GSpd",h:"Peak gust",num:1},{k:"GDir",h:"From",f:r=>r.GDir==null?"–":`${compass(r.GDir)} ${r.GDir}°`},{k:"DWI",h:"HDW index",num:1},{k:"VPDM",h:"VPD max",num:1},
     {k:"RH",h:"RH",num:1},{k:"ERC",h:"ERC",num:1},{k:"fires",h:"Fires burning",num:1},{k:"lgd",h:"Fires with large growth",num:1},{k:"acres",h:"Biggest growth (ac)",num:1,f:r=>r.acres.toLocaleString()},{k:"top",h:"On fire",f:r=>r.top}]);
 }
 
@@ -920,7 +929,7 @@ function renderLightning(){
   bars($("lRate"), bins.map(b=>b[0]), rate.map(r=>r[0]), {W:620,H:240,max:100,unit:"%",aria:"Large growth rate by prior 3-day strikes",label:v=>v+"%",tip:i=>`<b>${bins[i][0]} strikes</b><br>${rate[i][0]??"–"}% of ${rate[i][1]} fire-days were large growth days`});
   const yrs=[...new Set(all.map(r=>r.year))].sort(), ya=yrs.map(y=>withL.filter(r=>r.year===y).length), yb=yrs.map(y=>A.filter(r=>r.year===y).length-withL.filter(r=>r.year===y).length);
   stackBars($("lYears"), yrs.map(y=>String(y).slice(2)), ya, yb, yrs);
-  table("l",$("lTable"),$("lPager"),withL,[{k:"date",h:"Date",f:r=>r.date},{k:"fire",h:"Fire",f:r=>r.fire},{k:"psa",h:"PSA",f:r=>r.psa},{k:"acres",h:"Acres",num:1,f:r=>r.acres.toLocaleString()},
+  table("l",$("lTable"),$("lPager"),withL,[{k:"date",h:"Date",f:r=>r.date},{k:"fire",h:"Fire",f:r=>r.fire},{k:"psa",h:"PSA",f:r=>r.psa},{k:"acres",h:"Growth (ac)",num:1,f:r=>r.acres.toLocaleString()},
     {k:"L0",h:"Strikes that day",num:1},{k:"L3",h:"Prior 3 days",num:1},{k:"L7",h:"Prior 7 days",num:1},{k:"RH",h:"RH",num:1},{k:"GSpd",h:"Gust",num:1,f:gust},{k:"ERC",h:"ERC",num:1},{k:"Starts",h:"Large starts in PSA",num:1},{k:"WE",h:"Flags",f:flags}]);
 }
 function stackBars(el, labels, a, b, full){
@@ -936,10 +945,11 @@ function stackBars(el, labels, a, b, full){
 }
 
 function renderWindOutlook(){
-  const days=DAYS; let h=`<thead><tr><th>PSA</th><th class="num">Threshold</th>${days.map(d=>`<th>${dayName(d)}</th>`).join("")}</tr></thead><tbody>`;
-  for(const p of PSAS){ const th=CFG.TH[p]._wind_event[1];
-    h+=`<tr><td><b>${p}</b></td><td class="num">${th}</td>`+days.map(d=>{const r=row(p,d); if(!r||r.GSpd==null) return `<td><span class="wcell muted">–</span></td>`;
-      const ev=r.GSpd>=th; return `<td><span class="wcell${ev?" ev":""}" title="${p} ${r.Date}: peak gust ${fmt(r.GSpd)} mph from ${compass(r.GDir)}${ev?" (large wind event)":""}${r.DryWind?", hot-dry-windy event (HDW index "+fmt(r.DWI)+")":""}">${r.DryWind?"♨ ":""}${ev?"▲ ":""}${fmt(r.GSpd)} ${compass(r.GDir)}</span></td>`;}).join("")+"</tr>"; }
+  const days=DAYS; let h=`<thead><tr><th>PSA</th><th class="num">HDW ≥</th><th class="num">Gust ≥</th>${days.map(d=>`<th>${dayName(d)}</th>`).join("")}</tr></thead><tbody>`;
+  for(const p of PSAS){ const th=CFG.TH[p]._wind_event[1], dw=CFG.TH[p]._dry_wind[1];
+    h+=`<tr><td><b>${p}</b></td><td class="num">${Math.round(dw)}</td><td class="num">${(+th).toFixed(1)}</td>`+days.map(d=>{const r=row(p,d); if(!r||r.GSpd==null) return `<td><span class="wcell muted">–</span></td>`;
+      const cls=r.DryWind?" ev":r.WindEvent?" gust":"";
+      return `<td><span class="wcell${cls}" title="${p} ${r.Date}: peak gust ${fmt(r.GSpd)} mph from ${compass(r.GDir)}, HDW index ${fmt(r.DWI)}${r.DryWind?" (hot-dry-windy event)":""}${r.WindEvent?" (gust-only threshold met)":""}">${r.DryWind?"♨ ":""}${r.WindEvent?"▲ ":""}${fmt(r.GSpd)} ${compass(r.GDir)}</span></td>`;}).join("")+"</tr>"; }
   $("windOutlook").innerHTML=h+"</tbody>";
 }
 
